@@ -1,0 +1,175 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { EmailComposer } from "@/components/outreach/email-composer";
+import { OutreachBadge, VerificationBadge } from "@/components/shared/status-badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { formatDate } from "@/lib/utils";
+import { useLeadStore } from "@/store/lead-store";
+
+export default function OutreachPage() {
+  const leads = useLeadStore((s) => s.leads);
+  const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
+  const [query, setQuery] = useState("");
+
+  const verified = useMemo(
+    () =>
+      leads
+        .filter((l) => l.verification.status === "verified")
+        .filter((l) => {
+          const q = query.toLowerCase();
+          if (!q) return true;
+          return (
+            l.company.name.toLowerCase().includes(q) ||
+            l.contact.fullName.toLowerCase().includes(q)
+          );
+        })
+        .sort((a, b) => a.company.name.localeCompare(b.company.name)),
+    [leads, query]
+  );
+
+  const selected = verified.find((l) => l.id === selectedId) || verified[0];
+
+  const kpis = {
+    ready: verified.filter((l) =>
+      ["not_contacted", "draft_ready"].includes(l.outreachStatus)
+    ).length,
+    drafts: verified.filter((l) => l.outreachStatus === "draft_ready" || l.draft).length,
+    contacted: verified.filter((l) =>
+      ["contacted", "follow_up_required", "responded"].includes(l.outreachStatus)
+    ).length,
+    followUps: verified.filter(
+      (l) => l.outreachStatus === "follow_up_required" && !l.outreach?.followUpCompleted
+    ).length,
+    responses: verified.filter((l) => l.outreachStatus === "responded").length,
+  };
+
+  return (
+    <div className="scrollbar-thin h-full overflow-y-auto">
+      <header className="border-b border-zinc-200 bg-white px-6 py-4">
+        <div className="text-xs font-medium uppercase tracking-[0.08em] text-teal-700">
+          Step 3 · Human-controlled outreach
+        </div>
+        <h1 className="mt-1 text-xl font-semibold tracking-tight text-zinc-900">
+          Outreach Workspace
+        </h1>
+        <p className="mt-1 max-w-3xl text-sm text-zinc-500">
+          Prepare personalized drafts from verified intelligence. Copy, open LinkedIn manually, and
+          track follow-ups — the platform never sends emails on its own.
+        </p>
+      </header>
+
+      <div className="px-6 py-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <Kpi label="Ready for outreach" value={kpis.ready} />
+          <Kpi label="Drafts prepared" value={kpis.drafts} />
+          <Kpi label="Outreach completed" value={kpis.contacted} />
+          <Kpi label="Follow-ups due" value={kpis.followUps} />
+          <Kpi label="Responses recorded" value={kpis.responses} />
+        </div>
+      </div>
+
+      {/* Ruler: scroll target — workspace sticks here after KPIs leave */}
+      <div className="mx-6 border-t border-zinc-200" aria-hidden />
+
+      <div className="sticky top-0 z-10 grid h-full min-h-0 grid-cols-1 gap-4 bg-[var(--background)] px-6 py-4 xl:grid-cols-[1.1fr_0.9fr]">
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <div className="shrink-0 border-b border-zinc-200 px-4 py-3">
+            <Input
+              placeholder="Search verified leads…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead className="sticky top-0 z-10 border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
+                <tr>
+                  <th className="px-3 py-2.5 font-medium">Company</th>
+                  <th className="px-3 py-2.5 font-medium">Contact</th>
+                  <th className="px-3 py-2.5 font-medium">Outreach</th>
+                  <th className="px-3 py-2.5 font-medium">Next follow-up</th>
+                  <th className="px-3 py-2.5 font-medium"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {verified.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-10 text-center text-sm text-zinc-500">
+                      No verified leads yet. Approve prospects in Lead Verification first.
+                    </td>
+                  </tr>
+                ) : (
+                  verified.map((lead) => {
+                    const active = selected?.id === lead.id;
+                    return (
+                      <tr
+                        key={lead.id}
+                        className={`border-b border-zinc-100 ${active ? "bg-zinc-50" : "hover:bg-zinc-50/70"}`}
+                      >
+                        <td className="px-3 py-3">
+                          <div className="font-medium text-zinc-900">{lead.company.name}</div>
+                          <div className="mt-1">
+                            <VerificationBadge status={lead.verification.status} />
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <div>{lead.contact.fullName}</div>
+                          <div className="text-xs text-zinc-500">
+                            {lead.contact.email || "No email"}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <OutreachBadge status={lead.outreachStatus} />
+                          {lead.outreach?.contactedAt && (
+                            <div className="mt-1 text-[11px] text-zinc-400">
+                              Last: {formatDate(lead.outreach.contactedAt)}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-zinc-600">
+                          {lead.outreach?.followUpDate
+                            ? formatDate(lead.outreach.followUpDate)
+                            : "—"}
+                        </td>
+                        <td className="px-3 py-3 text-right">
+                          <Button
+                            size="sm"
+                            variant={active ? "default" : "outline"}
+                            onClick={() => setSelectedId(lead.id)}
+                          >
+                            Open
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="scrollbar-thin min-h-0 overflow-y-auto">
+          {selected ? (
+            <EmailComposer lead={selected} />
+          ) : (
+            <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center text-sm text-zinc-500">
+              Select a verified lead to prepare outreach.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Kpi({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <div className="text-xs text-zinc-500">{label}</div>
+      <div className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900">{value}</div>
+    </div>
+  );
+}

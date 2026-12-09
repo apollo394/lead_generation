@@ -1,0 +1,347 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Check,
+  ClipboardCopy,
+  ExternalLink,
+  Loader2,
+  RefreshCw,
+  Save,
+  Sparkles,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  buildSuggestedDraft,
+  emailTemplates,
+  regenerateDraftWithAi,
+} from "@/services/outreach/draft-service";
+import { copyToClipboard } from "@/lib/utils";
+import { useLeadStore } from "@/store/lead-store";
+import type { Lead } from "@/types";
+
+export function EmailComposer({ lead }: { lead: Lead }) {
+  const saveDraft = useLeadStore((s) => s.saveDraft);
+  const markOutreachSent = useLeadStore((s) => s.markOutreachSent);
+  const recordResponse = useLeadStore((s) => s.recordResponse);
+  const scheduleFollowUp = useLeadStore((s) => s.scheduleFollowUp);
+  const completeFollowUp = useLeadStore((s) => s.completeFollowUp);
+  const setOutreachStatus = useLeadStore((s) => s.setOutreachStatus);
+
+  const suggested = buildSuggestedDraft(lead, lead.draft?.templateId);
+  const [subject, setSubject] = useState(lead.draft?.subject || suggested.subject);
+  const [body, setBody] = useState(lead.draft?.body || suggested.body);
+  const [recipient, setRecipient] = useState(lead.draft?.recipient || suggested.recipient);
+  const [templateId, setTemplateId] = useState(lead.draft?.templateId || suggested.templateId || "tpl_growth_gap");
+  const [copied, setCopied] = useState<"email" | "contact" | null>(null);
+  const [followUpDate, setFollowUpDate] = useState(
+    lead.outreach?.followUpDate?.slice(0, 10) || ""
+  );
+  const [followUpNotes, setFollowUpNotes] = useState(lead.outreach?.followUpNotes || "");
+  const [responseNotes, setResponseNotes] = useState("");
+  const [preview, setPreview] = useState(false);
+  const [regenIndex, setRegenIndex] = useState(0);
+  const [regenerating, setRegenerating] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
+
+  useEffect(() => {
+    const next = buildSuggestedDraft(lead, lead.draft?.templateId);
+    setSubject(lead.draft?.subject || next.subject);
+    setBody(lead.draft?.body || next.body);
+    setRecipient(lead.draft?.recipient || next.recipient);
+    setTemplateId(lead.draft?.templateId || next.templateId || "tpl_growth_gap");
+    setFollowUpDate(lead.outreach?.followUpDate?.slice(0, 10) || "");
+    setFollowUpNotes(lead.outreach?.followUpNotes || "");
+    setRegenIndex(0);
+    setDraftSaved(false);
+    setRegenerating(false);
+  }, [lead]);
+
+  function applyTemplate(id: string) {
+    const draft = buildSuggestedDraft(lead, id);
+    setTemplateId(id);
+    setSubject(draft.subject);
+    setBody(draft.body);
+    setDraftSaved(false);
+  }
+
+  function handleSaveDraft() {
+    saveDraft(lead.id, {
+      recipient,
+      subject,
+      body,
+      openingLine: suggested.openingLine,
+      valueProposition: suggested.valueProposition,
+      callToAction: suggested.callToAction,
+      templateId,
+    });
+    setDraftSaved(true);
+    setTimeout(() => setDraftSaved(false), 1600);
+  }
+
+  function handleRegenerateWithAi() {
+    setRegenerating(true);
+    setPreview(false);
+    // Simulated AI refine — keeps context, restructures the draft
+    window.setTimeout(() => {
+      const nextIndex = regenIndex + 1;
+      const refined = regenerateDraftWithAi(
+        lead,
+        { subject, body, templateId },
+        nextIndex
+      );
+      setSubject(refined.subject);
+      setBody(refined.body);
+      setRegenIndex(nextIndex);
+      setRegenerating(false);
+      setDraftSaved(false);
+    }, 650);
+  }
+
+  async function copyEmail() {
+    await copyToClipboard(`To: ${recipient}\nSubject: ${subject}\n\n${body}`);
+    setCopied("email");
+    setTimeout(() => setCopied(null), 1500);
+  }
+
+  async function copyContact() {
+    await copyToClipboard(
+      [
+        lead.contact.fullName,
+        lead.contact.jobTitle,
+        lead.contact.email || "",
+        lead.contact.linkedInUrl || "",
+        lead.company.website || "",
+      ]
+        .filter(Boolean)
+        .join("\n")
+    );
+    setCopied("contact");
+    setTimeout(() => setCopied(null), 1500);
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-zinc-200 bg-white p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-zinc-900">Personalized outreach draft</h3>
+            <p className="text-xs text-zinc-500">
+              AI suggests — you edit, copy, and send manually. No autonomous sending.
+            </p>
+          </div>
+          <select
+            className="h-8 rounded-md border border-zinc-200 bg-white px-2 text-xs"
+            value={templateId}
+            onChange={(e) => applyTemplate(e.target.value)}
+          >
+            {emailTemplates.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="mb-3 grid gap-2 rounded-lg border border-teal-100 bg-teal-50/50 p-3 text-xs text-teal-900">
+          <div className="flex items-center gap-1.5 font-semibold">
+            <Sparkles className="h-3.5 w-3.5" /> Suggestion context
+          </div>
+          <div>
+            <span className="font-medium">Opening:</span> {suggested.openingLine}
+          </div>
+          <div>
+            <span className="font-medium">Observation:</span>{" "}
+            {lead.intelligence.insights.find((i) => i.category === "marketing_opportunity")
+              ?.summary || lead.company.description}
+          </div>
+          <div>
+            <span className="font-medium">Value prop:</span> {suggested.valueProposition}
+          </div>
+          <div>
+            <span className="font-medium">CTA:</span> {suggested.callToAction}
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs text-zinc-500">Recipient</label>
+            <Input value={recipient} onChange={(e) => setRecipient(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-zinc-500">Subject</label>
+            <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-zinc-500">Email body</label>
+            {preview ? (
+              <div className="min-h-[220px] whitespace-pre-wrap rounded-md border border-zinc-200 bg-zinc-50 p-3 text-sm leading-relaxed text-zinc-700">
+                {body}
+              </div>
+            ) : (
+              <Textarea
+                className="min-h-[220px]"
+                value={body}
+                onChange={(e) => {
+                  setBody(e.target.value);
+                  setDraftSaved(false);
+                }}
+                disabled={regenerating}
+              />
+            )}
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={handleSaveDraft} disabled={regenerating}>
+                {draftSaved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
+                {draftSaved ? "Draft saved" : "Draft"}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={handleRegenerateWithAi}
+                disabled={regenerating}
+              >
+                {regenerating ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                {regenerating ? "Regenerating…" : "Regenerate with AI"}
+              </Button>
+              <p className="text-[11px] text-zinc-400">
+                Regenerates structure and wording — keeps the same lead context.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={copyEmail}>
+            {copied === "email" ? <Check className="h-3.5 w-3.5" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
+            {copied === "email" ? "Copied" : "Copy email"}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setPreview((v) => !v)}>
+            {preview ? "Edit" : "Preview"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-zinc-200 bg-white p-4">
+        <h3 className="text-sm font-semibold text-zinc-900">Manual outreach actions</h3>
+        <p className="mt-1 text-xs text-zinc-500">
+          LinkedIn and email sending stay outside this POC. Use links and copy actions instead.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={copyContact}>
+            {copied === "contact" ? <Check className="h-3.5 w-3.5" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
+            Copy contact
+          </Button>
+          {lead.company.website && (
+            <Button size="sm" variant="outline" asChild>
+              <a href={lead.company.website} target="_blank" rel="noreferrer">
+                Open website <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </Button>
+          )}
+          {lead.contact.linkedInUrl && (
+            <Button size="sm" variant="outline" asChild>
+              <a href={lead.contact.linkedInUrl} target="_blank" rel="noreferrer">
+                Open LinkedIn <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="success"
+            onClick={() =>
+              markOutreachSent(lead.id, "Copied draft and sent manually outside the platform.")
+            }
+          >
+            Mark outreach as sent
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setOutreachStatus(lead.id, "not_interested")}
+          >
+            Mark not interested
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-zinc-200 bg-white p-4">
+          <h3 className="text-sm font-semibold text-zinc-900">Follow-up</h3>
+          <div className="mt-3 space-y-2">
+            <Input
+              type="date"
+              value={followUpDate}
+              onChange={(e) => setFollowUpDate(e.target.value)}
+            />
+            <Textarea
+              placeholder="Follow-up notes"
+              value={followUpNotes}
+              onChange={(e) => setFollowUpNotes(e.target.value)}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                disabled={!followUpDate}
+                onClick={() => scheduleFollowUp(lead.id, followUpDate, followUpNotes)}
+              >
+                Schedule follow-up
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!lead.outreach?.followUpDate}
+                onClick={() => completeFollowUp(lead.id)}
+              >
+                Mark completed
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-zinc-200 bg-white p-4">
+          <h3 className="text-sm font-semibold text-zinc-900">Record response</h3>
+          <div className="mt-3 space-y-2">
+            <Textarea
+              placeholder="What did they say?"
+              value={responseNotes}
+              onChange={(e) => setResponseNotes(e.target.value)}
+            />
+            <Button
+              size="sm"
+              disabled={!responseNotes.trim()}
+              onClick={() => {
+                recordResponse(lead.id, responseNotes.trim());
+                setResponseNotes("");
+              }}
+            >
+              Save response
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-zinc-200 bg-white p-4">
+        <h3 className="text-sm font-semibold text-zinc-900">Activity history</h3>
+        <ul className="mt-3 space-y-2">
+          {lead.activities.slice(0, 8).map((activity) => (
+            <li
+              key={activity.id}
+              className="flex items-start justify-between gap-3 rounded-lg border border-zinc-100 bg-zinc-50 px-3 py-2 text-sm"
+            >
+              <span className="text-zinc-700">{activity.description}</span>
+              <span className="shrink-0 text-[11px] text-zinc-400">
+                {new Date(activity.createdAt).toLocaleString()}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

@@ -79,7 +79,7 @@ function VerificationWorkspace() {
       />
       {uploadOpen && <UploadWizard onClose={() => setUploadOpen(false)} />}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[400px_minmax(0,1fr)]">
         <div className="bento-tile min-h-0 overflow-hidden lg:h-full">
           <VerificationQueue
             leads={queue}

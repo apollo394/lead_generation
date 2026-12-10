@@ -4,7 +4,11 @@ import { useEffect, useRef } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { QualificationBadge, ScorePill, VerificationBadge } from "@/components/shared/status-badge";
+import {
+  QualificationBadge,
+  ScorePill,
+  VerificationBadge,
+} from "@/components/shared/status-badge";
 import { sourceTypeLabels } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type { Lead, LeadSourceType } from "@/types";
@@ -58,35 +62,39 @@ export function VerificationQueue({
             onChange={(e) => onQueryChange(e.target.value)}
           />
         </div>
-        <SelectMenu
-          value={statusFilter}
-          onChange={onStatusFilterChange}
-          size="sm"
-          className="w-full"
-          options={[
-            { value: "queue", label: "Needs attention" },
-            { value: "pending_verification", label: "Pending" },
-            { value: "in_review", label: "In review" },
-            { value: "needs_more_information", label: "Needs more info" },
-            { value: "rejected", label: "Rejected" },
-            { value: "all", label: "All" },
-          ]}
-        />
-        <SelectMenu
-          value={sourceFilter}
-          onChange={onSourceFilterChange}
-          size="sm"
-          className="mt-2 w-full"
-          options={[
-            { value: "all", label: "All sources" },
-            ...sources.map((s) => ({ value: s, label: sourceTypeLabels[s] })),
-          ]}
-        />
+        <div className="grid grid-cols-2 gap-2">
+          <SelectMenu
+            value={statusFilter}
+            onChange={onStatusFilterChange}
+            size="sm"
+            className="w-full"
+            options={[
+              { value: "queue", label: "Needs attention" },
+              { value: "pending_verification", label: "Pending" },
+              { value: "in_review", label: "In review" },
+              { value: "needs_more_information", label: "Needs more info" },
+              { value: "rejected", label: "Rejected" },
+              { value: "all", label: "All" },
+            ]}
+          />
+          <SelectMenu
+            value={sourceFilter}
+            onChange={onSourceFilterChange}
+            size="sm"
+            className="w-full"
+            options={[
+              { value: "all", label: "All sources" },
+              ...sources.map((s) => ({ value: s, label: sourceTypeLabels[s] })),
+            ]}
+          />
+        </div>
       </div>
 
       <div className="scrollbar-thin flex-1 overflow-y-auto px-2.5 pb-2.5 pt-1">
         {leads.length === 0 ? (
-          <div className="p-6 text-center text-sm text-zinc-500">No leads in this queue.</div>
+          <div className="p-6 text-center text-sm text-zinc-500">
+            No leads in this queue.
+          </div>
         ) : (
           <ul className="divide-y divide-zinc-200/80">
             {leads.map((lead) => {
@@ -101,7 +109,7 @@ export function VerificationQueue({
                       "w-full rounded-xl px-3 py-3 text-left transition-colors",
                       active
                         ? "bg-teal-100/80 ring-2 ring-teal-600 shadow-[0_6px_16px_rgba(15,118,110,0.18)]"
-                        : "hover:bg-zinc-50"
+                        : "hover:bg-zinc-50",
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -113,7 +121,10 @@ export function VerificationQueue({
                           {lead.contact.fullName}
                         </div>
                         <div className="mt-1 break-words text-[11px] text-zinc-400">
-                          {[lead.company.location.city, lead.company.location.country]
+                          {[
+                            lead.company.location.city,
+                            lead.company.location.country,
+                          ]
                             .filter(Boolean)
                             .join(", ")}
                           {" · "}

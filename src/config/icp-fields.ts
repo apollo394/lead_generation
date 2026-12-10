@@ -246,3 +246,78 @@ export function filterFromCatalog(
 export function pretty(value: string): string {
   return stageLabels[value] ?? value;
 }
+
+/** Recommended values offered when a user adds an option; keyed by catalog filter. */
+export const icpSuggestions: Partial<Record<IcpFilterKey, string[]>> = {
+  industry: [
+    "Real Estate",
+    "Financial Services",
+    "Retail & E-commerce",
+    "Manufacturing",
+    "Construction",
+    "Automotive",
+    "Food & Beverage",
+    "Travel & Tourism",
+    "Non-profit",
+    "Telecommunications",
+    "Media & Entertainment",
+    "Fitness & Wellness",
+  ],
+  niche: ["Boutique agencies", "Independent clinics", "Craft breweries", "Co-working spaces", "Private schools"],
+  location_country: [
+    "Germany",
+    "France",
+    "Netherlands",
+    "Ireland",
+    "Singapore",
+    "United Arab Emirates",
+    "India",
+    "New Zealand",
+    "Spain",
+    "Sweden",
+  ],
+  location_state: ["California", "New York", "Texas", "Florida", "Ontario", "British Columbia", "London", "New South Wales"],
+  location_city: ["San Francisco", "New York", "Austin", "Toronto", "Vancouver", "London", "Sydney", "Chicago"],
+  annual_revenue: ["Under $500K", "$100M+", "$1M–$2M", "$10M–$50M"],
+  business_type: ["B2B SaaS", "Agency", "Marketplace", "Franchise", "Local services", "E-commerce"],
+  services_offered: [
+    "Branding",
+    "Web design",
+    "Content marketing",
+    "SEO",
+    "Social media",
+    "Video production",
+    "Packaging design",
+    "Consulting",
+  ],
+  challenges: [
+    "Low brand awareness",
+    "Outdated website",
+    "Inconsistent messaging",
+    "Low online reviews",
+    "Weak social presence",
+    "High customer acquisition cost",
+    "Poor conversion rate",
+  ],
+  job_title: [
+    "Owner",
+    "Managing Director",
+    "President",
+    "VP Brand",
+    "Marketing Director",
+    "Creative Director",
+    "Chief Marketing Officer",
+    "Head of Growth",
+    "Brand Manager",
+  ],
+  department: ["Operations", "Product", "Design", "Growth", "Communications", "Executive"],
+  decision_maker_role: ["Budget owner", "Influencer", "Champion", "End user"],
+  technologies: ["Shopify", "WooCommerce", "Wix", "Google Analytics", "Mailchimp", "Intercom", "Stripe", "Zapier"],
+};
+
+/** Suggestions for a filter, minus values it already has. Custom filters fall back to nothing. */
+export function suggestionsFor(filter: IcpFilter): string[] {
+  const pool = (filter.catalogKey && icpSuggestions[filter.catalogKey]) || [];
+  const have = new Set(filter.options.map((o) => o.label.toLowerCase()));
+  return pool.filter((v) => !have.has(v.toLowerCase()));
+}

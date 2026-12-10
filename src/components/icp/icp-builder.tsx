@@ -1,11 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, Copy, Eraser, FolderPlus, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  Copy,
+  Eraser,
+  FolderPlus,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { AddFilterDialog, TextFieldsDialog } from "@/components/icp/icp-dialogs";
+import {
+  AddFilterDialog,
+  TextFieldsDialog,
+} from "@/components/icp/icp-dialogs";
 import { FilterRow } from "@/components/icp/filter-row";
 import { cn } from "@/lib/utils";
 import { estimateResultCount } from "@/services/qualification/filter-leads";
@@ -33,26 +44,34 @@ export function IcpBuilder() {
   const toggleCollapsed = useIcpStore((s) => s.toggleSectionCollapsed);
   const [dialog, setDialog] = useState<DialogState>(null);
 
-  const estimate = useMemo(() => estimateResultCount(leads, profile), [leads, profile]);
+  const estimate = useMemo(
+    () => estimateResultCount(leads, profile),
+    [leads, profile],
+  );
   const usedKeys = useMemo<IcpFilterKey[]>(
     () =>
       (profile?.sections ?? [])
         .flatMap((s) => s.filters)
         .map((f) => f.catalogKey)
         .filter((k): k is IcpFilterKey => Boolean(k)),
-    [profile]
+    [profile],
   );
 
   if (!profile) return null;
   const profileId = profile.id;
-  const totalFilters = profile.sections.reduce((n, s) => n + s.filters.length, 0);
+  const totalFilters = profile.sections.reduce(
+    (n, s) => n + s.filters.length,
+    0,
+  );
   const close = () => setDialog(null);
 
   return (
     <div className="bento-tile @container min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3">
         <div className="min-w-0 flex-[1_1_16rem]">
-          <h2 className="text-base font-semibold text-zinc-900">ICP filter builder</h2>
+          <h2 className="text-base font-semibold text-zinc-900">
+            ICP filter builder
+          </h2>
           <p className="text-sm text-zinc-500">
             Define who is worth discovering. Quality over volume.
           </p>
@@ -72,10 +91,18 @@ export function IcpBuilder() {
           >
             Est. results: {estimate}
           </div>
-          <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "newProfile" })}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setDialog({ kind: "newProfile" })}
+          >
             <Plus className="h-3.5 w-3.5" /> New
           </Button>
-          <Button variant="outline" size="sm" onClick={() => store().duplicateProfile(profileId)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => store().duplicateProfile(profileId)}
+          >
             <Copy className="h-3.5 w-3.5" /> Duplicate
           </Button>
           <Button
@@ -89,12 +116,15 @@ export function IcpBuilder() {
         </div>
       </div>
 
-      <div className="space-y-4 p-4">
-        {profile.sections.map((section) => {
+      <div className="space-y-5 bg-zinc-100/70 p-4">
+        {profile.sections.map((section, sectionIndex) => {
           const isCollapsed = collapsed.includes(section.id);
           return (
-            <section key={section.id} className="min-w-0">
-              <div className="mb-2 flex min-w-0 flex-wrap items-center gap-2 border-b border-zinc-200 pb-1.5">
+            <section
+              key={section.id}
+              className="min-w-0 overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-sm"
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-teal-100 bg-teal-50 px-4 py-2.5">
                 <button
                   type="button"
                   onClick={() => toggleCollapsed(section.id)}
@@ -105,10 +135,15 @@ export function IcpBuilder() {
                   <ChevronDown
                     className={cn(
                       "h-4 w-4 shrink-0 text-zinc-400 transition-transform",
-                      isCollapsed && "-rotate-90"
+                      isCollapsed && "-rotate-90",
                     )}
                   />
-                  <span className="h-4 w-1 shrink-0 rounded-full bg-teal-600" aria-hidden />
+                  <span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-bold text-white tabular-nums"
+                    aria-hidden
+                  >
+                    {sectionIndex + 1}
+                  </span>
                   <h3
                     className="min-w-0 truncate text-sm font-bold uppercase tracking-[0.08em] text-zinc-900"
                     title={section.title}
@@ -132,7 +167,9 @@ export function IcpBuilder() {
                     className="cursor-pointer rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
                     title="Rename section"
                     aria-label={`Rename ${section.title}`}
-                    onClick={() => setDialog({ kind: "renameSection", section })}
+                    onClick={() =>
+                      setDialog({ kind: "renameSection", section })
+                    }
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -141,7 +178,9 @@ export function IcpBuilder() {
                     className="cursor-pointer rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-rose-600"
                     title="Delete section"
                     aria-label={`Delete ${section.title}`}
-                    onClick={() => setDialog({ kind: "deleteSection", section })}
+                    onClick={() =>
+                      setDialog({ kind: "deleteSection", section })
+                    }
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -149,9 +188,11 @@ export function IcpBuilder() {
               </div>
 
               {!isCollapsed && (
-                <div className="space-y-1.5">
+                <div className="space-y-2 p-4">
                   {section.description && (
-                    <p className="px-1 text-sm text-zinc-500">{section.description}</p>
+                    <p className="px-1 pb-1 text-sm text-zinc-500">
+                      {section.description}
+                    </p>
                   )}
                   {section.filters.length === 0 ? (
                     <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-4 py-5 text-center text-sm text-zinc-500">
@@ -159,7 +200,9 @@ export function IcpBuilder() {
                       <button
                         type="button"
                         className="cursor-pointer font-medium text-teal-700 hover:underline"
-                        onClick={() => setDialog({ kind: "addFilter", section })}
+                        onClick={() =>
+                          setDialog({ kind: "addFilter", section })
+                        }
                       >
                         Add a filter
                       </button>
@@ -170,9 +213,16 @@ export function IcpBuilder() {
                         key={filter.id}
                         filter={filter}
                         onChange={(patch) =>
-                          store().updateFilter(profileId, section.id, filter.id, patch)
+                          store().updateFilter(
+                            profileId,
+                            section.id,
+                            filter.id,
+                            patch,
+                          )
                         }
-                        onRemove={() => store().removeFilter(profileId, section.id, filter.id)}
+                        onRemove={() =>
+                          store().removeFilter(profileId, section.id, filter.id)
+                        }
                       />
                     ))
                   )}
@@ -184,12 +234,17 @@ export function IcpBuilder() {
 
         {profile.sections.length === 0 && (
           <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-4 py-8 text-center text-sm text-zinc-500">
-            This ICP has no sections. Add a section to start defining your ideal customer.
+            This ICP has no sections. Add a section to start defining your ideal
+            customer.
           </div>
         )}
 
         <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3">
-          <Button variant="secondary" size="sm" onClick={() => setDialog({ kind: "addSection" })}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setDialog({ kind: "addSection" })}
+          >
             <FolderPlus className="h-3.5 w-3.5" /> Add section
           </Button>
           <span className="text-xs text-zinc-400">
@@ -203,7 +258,14 @@ export function IcpBuilder() {
         onOpenChange={(o) => !o && close()}
         title="New ICP profile"
         description="Start from an empty profile and add your own sections and filters."
-        fields={[{ key: "name", label: "Profile name", placeholder: "e.g. Healthcare mid-market", required: true }]}
+        fields={[
+          {
+            key: "name",
+            label: "Profile name",
+            placeholder: "e.g. Healthcare mid-market",
+            required: true,
+          },
+        ]}
         submitLabel="Create profile"
         onSubmit={(v) => store().createProfile(v.name.trim())}
       />
@@ -212,11 +274,23 @@ export function IcpBuilder() {
         onOpenChange={(o) => !o && close()}
         title="Add section"
         fields={[
-          { key: "title", label: "Section title", placeholder: "e.g. Funding signals", required: true },
-          { key: "description", label: "Description", placeholder: "Optional", multiline: true },
+          {
+            key: "title",
+            label: "Section title",
+            placeholder: "e.g. Funding signals",
+            required: true,
+          },
+          {
+            key: "description",
+            label: "Description",
+            placeholder: "Optional",
+            multiline: true,
+          },
         ]}
         submitLabel="Add section"
-        onSubmit={(v) => store().addSection(profileId, v.title.trim(), v.description.trim())}
+        onSubmit={(v) =>
+          store().addSection(profileId, v.title.trim(), v.description.trim())
+        }
       />
       <TextFieldsDialog
         open={dialog?.kind === "renameSection"}
@@ -228,7 +302,10 @@ export function IcpBuilder() {
         ]}
         initial={
           dialog?.kind === "renameSection"
-            ? { title: dialog.section.title, description: dialog.section.description ?? "" }
+            ? {
+                title: dialog.section.title,
+                description: dialog.section.description ?? "",
+              }
             : undefined
         }
         submitLabel="Save"
@@ -252,7 +329,8 @@ export function IcpBuilder() {
         confirmLabel="Delete section"
         destructive
         onConfirm={() => {
-          if (dialog?.kind === "deleteSection") store().deleteSection(profileId, dialog.section.id);
+          if (dialog?.kind === "deleteSection")
+            store().deleteSection(profileId, dialog.section.id);
         }}
       />
       <ConfirmDialog
@@ -270,7 +348,8 @@ export function IcpBuilder() {
         usedKeys={usedKeys}
         sectionTitle={dialog?.kind === "addFilter" ? dialog.section.title : ""}
         onAdd={(filter) => {
-          if (dialog?.kind === "addFilter") store().addFilter(profileId, dialog.section.id, filter);
+          if (dialog?.kind === "addFilter")
+            store().addFilter(profileId, dialog.section.id, filter);
         }}
       />
     </div>

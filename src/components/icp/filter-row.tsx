@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import * as Popover from "@radix-ui/react-popover";
+import { Plus, Sparkles, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { suggestionsFor } from "@/config/icp-fields";
 import type { IcpFilter } from "@/types";
 
 /** One ICP filter: category label on the left, a divider, and its options on a wrapping line. */
@@ -38,27 +40,38 @@ export function FilterRow({
           )}
         </div>
         {filter.description && (
-          <div className="text-sm leading-snug text-zinc-500" title={filter.description}>
+          <div
+            className="text-sm leading-snug text-zinc-500"
+            title={filter.description}
+          >
             {filter.description}
           </div>
         )}
       </div>
 
-      <div className="h-px w-full bg-zinc-200 @3xl:h-10 @3xl:w-px @3xl:shrink-0" aria-hidden />
+      <div
+        className="h-px w-full bg-zinc-200 @3xl:h-10 @3xl:w-px @3xl:shrink-0"
+        aria-hidden
+      />
 
       <div className="min-w-0 flex-1">
         <FilterControl filter={filter} onChange={onChange} />
       </div>
 
-      <button
-        type="button"
-        onClick={onRemove}
-        className="cursor-pointer self-end rounded-md p-1 text-zinc-400 hover:bg-white hover:text-rose-600 @3xl:self-center"
-        aria-label={`Remove ${filter.label}`}
-        title="Remove filter"
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
+      <div className="flex shrink-0 items-center gap-1.5 self-end @3xl:self-center">
+        {(filter.type === "multi-select" || filter.type === "tags") && (
+          <AddOptionButton filter={filter} onChange={onChange} />
+        )}
+        <button
+          type="button"
+          onClick={onRemove}
+          className="cursor-pointer rounded-md p-1.5 text-zinc-400 hover:bg-white hover:text-rose-600"
+          aria-label={`Remove ${filter.label}`}
+          title="Remove filter"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </div>
     </div>
   );
 }
@@ -84,7 +97,9 @@ function FilterControl({
             onClick={() => onChange({ selected: o.v })}
             className={cn(
               "cursor-pointer rounded px-3 py-1 transition-colors",
-              value === o.v ? "bg-teal-700 text-white" : "text-zinc-600 hover:bg-zinc-100"
+              value === o.v
+                ? "bg-teal-700 text-white"
+                : "text-zinc-600 hover:bg-zinc-100",
             )}
           >
             {o.label}
@@ -95,9 +110,10 @@ function FilterControl({
   }
 
   if (filter.type === "range") {
-    const [min, max] = Array.isArray(filter.selected) && filter.selected.length === 2
-      ? (filter.selected as [number, number])
-      : [0, 1000];
+    const [min, max] =
+      Array.isArray(filter.selected) && filter.selected.length === 2
+        ? (filter.selected as [number, number])
+        : [0, 1000];
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-600">
         <Input
@@ -105,7 +121,9 @@ function FilterControl({
           className="w-[110px]"
           value={min}
           aria-label={`${filter.label} minimum`}
-          onChange={(e) => onChange({ selected: [Number(e.target.value) || 0, max] })}
+          onChange={(e) =>
+            onChange({ selected: [Number(e.target.value) || 0, max] })
+          }
         />
         <span>to</span>
         <Input
@@ -113,7 +131,9 @@ function FilterControl({
           className="w-[110px]"
           value={max}
           aria-label={`${filter.label} maximum`}
-          onChange={(e) => onChange({ selected: [min, Number(e.target.value) || 0] })}
+          onChange={(e) =>
+            onChange({ selected: [min, Number(e.target.value) || 0] })
+          }
         />
       </div>
     );
@@ -139,30 +159,15 @@ function OptionChips({
   filter: IcpFilter;
   onChange: (patch: Partial<IcpFilter>) => void;
 }) {
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState("");
-  const selected = Array.isArray(filter.selected) ? (filter.selected as string[]) : [];
+  const selected = Array.isArray(filter.selected)
+    ? (filter.selected as string[])
+    : [];
 
   function toggle(id: string) {
     onChange({
-      selected: selected.includes(id) ? selected.filter((v) => v !== id) : [...selected, id],
-    });
-  }
-
-  function addOption() {
-    const label = draft.trim();
-    setDraft("");
-    setAdding(false);
-    if (!label) return;
-    const existing = filter.options.find((o) => o.label.toLowerCase() === label.toLowerCase());
-    if (existing) {
-      if (!selected.includes(existing.id)) onChange({ selected: [...selected, existing.id] });
-      return;
-    }
-    // Custom option ids equal their label so matching logic compares the same text the user typed.
-    onChange({
-      options: [...filter.options, { id: label, label, custom: true }],
-      selected: [...selected, label],
+      selected: selected.includes(id)
+        ? selected.filter((v) => v !== id)
+        : [...selected, id],
     });
   }
 
@@ -175,7 +180,7 @@ function OptionChips({
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      {filter.options.length === 0 && !adding && (
+      {filter.options.length === 0 && (
         <span className="text-sm text-zinc-400">
           {filter.type === "tags" ? "No tags yet" : "No options yet"}
         </span>
@@ -189,7 +194,7 @@ function OptionChips({
               "inline-flex max-w-full items-stretch overflow-hidden rounded-md border text-sm transition-colors",
               on
                 ? "border-teal-700 bg-teal-700 text-white"
-                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
             )}
           >
             <button
@@ -212,7 +217,7 @@ function OptionChips({
                   "inline-flex cursor-pointer items-center border-l px-1.5",
                   on
                     ? "border-teal-500 text-teal-100 hover:bg-teal-800"
-                    : "border-zinc-200 text-zinc-400 hover:bg-zinc-100 hover:text-rose-600"
+                    : "border-zinc-200 text-zinc-400 hover:bg-zinc-100 hover:text-rose-600",
                 )}
               >
                 <Trash2 className="h-3 w-3" />
@@ -221,34 +226,127 @@ function OptionChips({
           </span>
         );
       })}
+    </div>
+  );
+}
 
-      {adding ? (
-        <Input
-          autoFocus
-          className="h-8 w-[170px]"
-          placeholder="New option, Enter to add"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={addOption}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              addOption();
-            } else if (e.key === "Escape") {
-              setDraft("");
-              setAdding(false);
-            }
-          }}
-        />
-      ) : (
+/**
+ * "Add option" sits beside the delete icon on every option-based row. The popover offers recommended
+ * values (filtered as you type) plus free text; every added option is selected straight away.
+ */
+function AddOptionButton({
+  filter,
+  onChange,
+}: {
+  filter: IcpFilter;
+  onChange: (patch: Partial<IcpFilter>) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const selected = Array.isArray(filter.selected)
+    ? (filter.selected as string[])
+    : [];
+
+  const typed = draft.trim().toLowerCase();
+  const suggestions = suggestionsFor(filter).filter(
+    (v) => !typed || v.toLowerCase().includes(typed),
+  );
+  const exists = filter.options.some((o) => o.label.toLowerCase() === typed);
+
+  function add(raw: string) {
+    const label = raw.trim();
+    if (!label) return;
+    const existing = filter.options.find(
+      (o) => o.label.toLowerCase() === label.toLowerCase(),
+    );
+    if (existing) {
+      if (!selected.includes(existing.id))
+        onChange({ selected: [...selected, existing.id] });
+    } else {
+      // Custom option ids equal their label so matching logic compares the same text the user typed.
+      onChange({
+        options: [...filter.options, { id: label, label, custom: true }],
+        selected: [...selected, label],
+      });
+    }
+    setDraft("");
+  }
+
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) setDraft("");
+      }}
+    >
+      <Popover.Trigger asChild>
         <button
           type="button"
-          onClick={() => setAdding(true)}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-dashed border-zinc-300 px-2.5 py-1.5 text-sm text-zinc-500 transition-colors hover:border-teal-500 hover:text-teal-700"
+          className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-dashed border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-600 transition-colors hover:border-teal-500 hover:text-teal-700 data-[state=open]:border-teal-500 data-[state=open]:text-teal-700"
+          aria-label={`Add option to ${filter.label}`}
         >
-          <Plus className="h-3 w-3" /> Add option
+          <Plus className="h-3.5 w-3.5" /> Add option
         </button>
-      )}
-    </div>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={6}
+          collisionPadding={12}
+          className="z-50 w-80 rounded-xl border border-zinc-200 bg-white p-3 shadow-lg outline-none"
+        >
+          <div className="mb-2 text-sm font-semibold text-zinc-900">
+            Add to {filter.label}
+          </div>
+          <div className="flex gap-2">
+            <Input
+              autoFocus
+              value={draft}
+              placeholder="Type an option, press Enter"
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  add(draft);
+                }
+              }}
+            />
+            <button
+              type="button"
+              disabled={!typed || exists}
+              onClick={() => add(draft)}
+              className="shrink-0 cursor-pointer rounded-md bg-teal-700 px-3 text-sm font-medium text-white transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Add
+            </button>
+          </div>
+
+          <div className="mb-1.5 mt-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-700">
+            <Sparkles className="h-3 w-3" /> Recommended
+          </div>
+          {suggestions.length > 0 ? (
+            <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto">
+              {suggestions.slice(0, 12).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => add(v)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 py-1 text-sm text-teal-800 transition-colors hover:border-teal-400 hover:bg-teal-100"
+                >
+                  <Plus className="h-3 w-3" /> {v}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-500">
+              {typed
+                ? "No matching recommendation. Press Enter to add your own."
+                : "No more recommendations. Type your own above."}
+            </p>
+          )}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

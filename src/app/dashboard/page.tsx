@@ -23,11 +23,13 @@ export default function DashboardPage() {
           </CountPill>
         }
       />
-      <div className="scrollbar-none min-w-0 flex flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden">
-        <KpiCards kpis={kpis} />
-        {/* Charts take all remaining height; on short screens they keep a minimum and the page scrolls. */}
-        <div className="min-h-[600px] flex-1 @container">
-          <LeadCharts leads={leads} />
+      <div className="scrollbar-none min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
+        {/* One centred column: the KPI row and the charts share the same width, with margin either side. */}
+        <div className="mx-auto flex min-h-full w-full max-w-[1080px] min-w-0 flex-col gap-3">
+          <KpiCards kpis={kpis} />
+          <div className="min-h-[600px] flex-1 @container">
+            <LeadCharts leads={leads} />
+          </div>
         </div>
       </div>
     </div>

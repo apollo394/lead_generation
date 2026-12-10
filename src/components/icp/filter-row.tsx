@@ -6,7 +6,7 @@ import { Plus, Sparkles, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { suggestionsFor } from "@/config/icp-fields";
-import type { IcpFilter } from "@/types";
+import type { IcpFilter, IcpFilterOption } from "@/types";
 
 /** One ICP filter: category label on the left, a divider, and its options on a wrapping line. */
 export function FilterRow({
@@ -65,7 +65,7 @@ export function FilterRow({
         <button
           type="button"
           onClick={onRemove}
-          className="cursor-pointer rounded-md p-1.5 text-zinc-400 hover:bg-white hover:text-rose-600"
+          className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-rose-300 bg-rose-50 text-rose-600 shadow-sm transition-colors hover:bg-rose-100"
           aria-label={`Remove ${filter.label}`}
           title="Remove filter"
         >
@@ -194,35 +194,36 @@ function OptionChips({
               "inline-flex max-w-full items-stretch overflow-hidden rounded-md border text-sm transition-colors",
               on
                 ? "border-teal-700 bg-teal-700 text-white"
-                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                : "border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400",
             )}
           >
             <button
               type="button"
               onClick={() => toggle(option.id)}
-              title={option.label}
+              title={
+                on
+                  ? `Click to unselect ${option.label}`
+                  : `Click to select ${option.label}`
+              }
               aria-pressed={on}
-              className="inline-flex min-w-0 cursor-pointer items-center gap-1 px-2.5 py-1.5"
+              className="inline-flex min-w-0 cursor-pointer items-center px-2.5 py-1.5"
             >
               <span className="truncate">{option.label}</span>
-              {on && <X className="h-3 w-3 shrink-0" />}
             </button>
-            {option.custom && (
-              <button
-                type="button"
-                onClick={() => removeOption(option.id)}
-                title="Delete custom option"
-                aria-label={`Delete custom option ${option.label}`}
-                className={cn(
-                  "inline-flex cursor-pointer items-center border-l px-1.5",
-                  on
-                    ? "border-teal-500 text-teal-100 hover:bg-teal-800"
-                    : "border-zinc-200 text-zinc-400 hover:bg-zinc-100 hover:text-rose-600",
-                )}
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => removeOption(option.id)}
+              title={`Remove ${option.label}`}
+              aria-label={`Remove option ${option.label}`}
+              className={cn(
+                "inline-flex cursor-pointer items-center border-l px-1.5 transition-colors",
+                on
+                  ? "border-teal-500 text-teal-100 hover:bg-rose-600 hover:text-white"
+                  : "border-zinc-200 text-zinc-400 hover:bg-rose-50 hover:text-rose-600",
+              )}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </span>
         );
       })}
@@ -249,24 +250,28 @@ function AddOptionButton({
 
   const typed = draft.trim().toLowerCase();
   const suggestions = suggestionsFor(filter).filter(
-    (v) => !typed || v.toLowerCase().includes(typed),
+    (o) => !typed || o.label.toLowerCase().includes(typed),
   );
   const exists = filter.options.some((o) => o.label.toLowerCase() === typed);
 
-  function add(raw: string) {
-    const label = raw.trim();
-    if (!label) return;
+  function add(raw: string | IcpFilterOption) {
+    const option: IcpFilterOption =
+      typeof raw === "string"
+        ? { id: raw.trim(), label: raw.trim(), custom: true }
+        : raw;
+    if (!option.label) return;
     const existing = filter.options.find(
-      (o) => o.label.toLowerCase() === label.toLowerCase(),
+      (o) => o.label.toLowerCase() === option.label.toLowerCase(),
     );
     if (existing) {
       if (!selected.includes(existing.id))
         onChange({ selected: [...selected, existing.id] });
     } else {
-      // Custom option ids equal their label so matching logic compares the same text the user typed.
+      // Typed options use their label as id so matching compares the same text the user typed;
+      // restored built-in options keep their original id.
       onChange({
-        options: [...filter.options, { id: label, label, custom: true }],
-        selected: [...selected, label],
+        options: [...filter.options, option],
+        selected: [...selected, option.id],
       });
     }
     setDraft("");
@@ -283,10 +288,10 @@ function AddOptionButton({
       <Popover.Trigger asChild>
         <button
           type="button"
-          className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-dashed border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-600 transition-colors hover:border-teal-500 hover:text-teal-700 data-[state=open]:border-teal-500 data-[state=open]:text-teal-700"
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-teal-600 bg-teal-50 px-3 text-sm font-semibold text-teal-800 shadow-sm transition-colors hover:bg-teal-100 data-[state=open]:bg-teal-100"
           aria-label={`Add option to ${filter.label}`}
         >
-          <Plus className="h-3.5 w-3.5" /> Add option
+          <Plus className="h-4 w-4" /> Add option
         </button>
       </Popover.Trigger>
       <Popover.Portal>
@@ -327,14 +332,14 @@ function AddOptionButton({
           </div>
           {suggestions.length > 0 ? (
             <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto">
-              {suggestions.slice(0, 12).map((v) => (
+              {suggestions.slice(0, 14).map((o) => (
                 <button
-                  key={v}
+                  key={o.id}
                   type="button"
-                  onClick={() => add(v)}
+                  onClick={() => add(o)}
                   className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 py-1 text-sm text-teal-800 transition-colors hover:border-teal-400 hover:bg-teal-100"
                 >
-                  <Plus className="h-3 w-3" /> {v}
+                  <Plus className="h-3 w-3" /> {o.label}
                 </button>
               ))}
             </div>

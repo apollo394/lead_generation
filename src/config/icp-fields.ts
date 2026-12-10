@@ -7,7 +7,8 @@ import type {
 } from "@/types";
 import { uid } from "@/lib/utils";
 
-export type IcpCategory = "company" | "business" | "decision_maker" | "technology";
+export type IcpCategory =
+  "company" | "business" | "decision_maker" | "technology";
 
 export const categoryLabels: Record<IcpCategory, string> = {
   company: "Company information",
@@ -34,8 +35,10 @@ export interface IcpCatalogEntry {
   defaultSelected: IcpFilterSelection;
 }
 
-const opts = (values: string[], labels: Record<string, string> = {}): IcpFilterOption[] =>
-  values.map((v) => ({ id: v, label: labels[v] ?? v }));
+const opts = (
+  values: string[],
+  labels: Record<string, string> = {},
+): IcpFilterOption[] => values.map((v) => ({ id: v, label: labels[v] ?? v }));
 
 const stageLabels: Record<string, string> = {
   startup: "Startup",
@@ -116,7 +119,10 @@ export const icpCatalog: IcpCatalogEntry[] = [
     description: "Business maturity",
     category: "business",
     type: "multi-select",
-    options: opts(["startup", "early_growth", "scaling", "established", "enterprise"], stageLabels),
+    options: opts(
+      ["startup", "early_growth", "scaling", "established", "enterprise"],
+      stageLabels,
+    ),
     defaultSelected: [],
   },
   {
@@ -143,7 +149,11 @@ export const icpCatalog: IcpCatalogEntry[] = [
     description: "Pain points that signal a fit",
     category: "business",
     type: "tags",
-    options: opts(["Brand inconsistency", "Low direct bookings", "Website refresh"]),
+    options: opts([
+      "Brand inconsistency",
+      "Low direct bookings",
+      "Website refresh",
+    ]),
     defaultSelected: [],
   },
   {
@@ -220,7 +230,9 @@ export const icpCatalog: IcpCatalogEntry[] = [
   },
 ];
 
-export function getCatalogEntry(key: IcpFilterKey): IcpCatalogEntry | undefined {
+export function getCatalogEntry(
+  key: IcpFilterKey,
+): IcpCatalogEntry | undefined {
   return icpCatalog.find((e) => e.key === key);
 }
 
@@ -228,7 +240,7 @@ export function getCatalogEntry(key: IcpFilterKey): IcpCatalogEntry | undefined 
 export function filterFromCatalog(
   entry: IcpCatalogEntry,
   selected?: IcpFilterSelection,
-  idOverride?: string
+  idOverride?: string,
 ): IcpFilter {
   return {
     id: idOverride ?? uid("flt"),
@@ -236,9 +248,11 @@ export function filterFromCatalog(
     description: entry.description,
     type: entry.type,
     options: entry.options.map((o) => ({ ...o })),
-    selected: selected ?? (Array.isArray(entry.defaultSelected)
-      ? [...entry.defaultSelected]
-      : entry.defaultSelected),
+    selected:
+      selected ??
+      (Array.isArray(entry.defaultSelected)
+        ? [...entry.defaultSelected]
+        : entry.defaultSelected),
     catalogKey: entry.key,
   };
 }
@@ -263,7 +277,13 @@ export const icpSuggestions: Partial<Record<IcpFilterKey, string[]>> = {
     "Media & Entertainment",
     "Fitness & Wellness",
   ],
-  niche: ["Boutique agencies", "Independent clinics", "Craft breweries", "Co-working spaces", "Private schools"],
+  niche: [
+    "Boutique agencies",
+    "Independent clinics",
+    "Craft breweries",
+    "Co-working spaces",
+    "Private schools",
+  ],
   location_country: [
     "Germany",
     "France",
@@ -276,10 +296,35 @@ export const icpSuggestions: Partial<Record<IcpFilterKey, string[]>> = {
     "Spain",
     "Sweden",
   ],
-  location_state: ["California", "New York", "Texas", "Florida", "Ontario", "British Columbia", "London", "New South Wales"],
-  location_city: ["San Francisco", "New York", "Austin", "Toronto", "Vancouver", "London", "Sydney", "Chicago"],
+  location_state: [
+    "California",
+    "New York",
+    "Texas",
+    "Florida",
+    "Ontario",
+    "British Columbia",
+    "London",
+    "New South Wales",
+  ],
+  location_city: [
+    "San Francisco",
+    "New York",
+    "Austin",
+    "Toronto",
+    "Vancouver",
+    "London",
+    "Sydney",
+    "Chicago",
+  ],
   annual_revenue: ["Under $500K", "$100M+", "$1M–$2M", "$10M–$50M"],
-  business_type: ["B2B SaaS", "Agency", "Marketplace", "Franchise", "Local services", "E-commerce"],
+  business_type: [
+    "B2B SaaS",
+    "Agency",
+    "Marketplace",
+    "Franchise",
+    "Local services",
+    "E-commerce",
+  ],
   services_offered: [
     "Branding",
     "Web design",
@@ -310,14 +355,49 @@ export const icpSuggestions: Partial<Record<IcpFilterKey, string[]>> = {
     "Head of Growth",
     "Brand Manager",
   ],
-  department: ["Operations", "Product", "Design", "Growth", "Communications", "Executive"],
+  department: [
+    "Operations",
+    "Product",
+    "Design",
+    "Growth",
+    "Communications",
+    "Executive",
+  ],
   decision_maker_role: ["Budget owner", "Influencer", "Champion", "End user"],
-  technologies: ["Shopify", "WooCommerce", "Wix", "Google Analytics", "Mailchimp", "Intercom", "Stripe", "Zapier"],
+  technologies: [
+    "Shopify",
+    "WooCommerce",
+    "Wix",
+    "Google Analytics",
+    "Mailchimp",
+    "Intercom",
+    "Stripe",
+    "Zapier",
+  ],
 };
 
-/** Suggestions for a filter, minus values it already has. Custom filters fall back to nothing. */
-export function suggestionsFor(filter: IcpFilter): string[] {
-  const pool = (filter.catalogKey && icpSuggestions[filter.catalogKey]) || [];
+/**
+ * Options offered when adding to a filter: first any built-in options that were removed (restored with
+ * their original ids), then recommended extras. Values the filter already has are left out.
+ */
+export function suggestionsFor(filter: IcpFilter): IcpFilterOption[] {
   const have = new Set(filter.options.map((o) => o.label.toLowerCase()));
-  return pool.filter((v) => !have.has(v.toLowerCase()));
+  const base =
+    (filter.catalogKey
+      ? getCatalogEntry(filter.catalogKey)?.options
+      : undefined) ?? [];
+  const extra = (filter.catalogKey && icpSuggestions[filter.catalogKey]) || [];
+  const out: IcpFilterOption[] = [];
+  for (const o of base) {
+    if (!have.has(o.label.toLowerCase())) out.push({ ...o });
+  }
+  for (const v of extra) {
+    if (
+      !have.has(v.toLowerCase()) &&
+      !out.some((o) => o.label.toLowerCase() === v.toLowerCase())
+    ) {
+      out.push({ id: v, label: v, custom: true });
+    }
+  }
+  return out;
 }

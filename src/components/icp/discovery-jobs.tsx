@@ -21,10 +21,13 @@ export function DiscoveryJobs() {
     <div className="space-y-3">
       <section className="bento-tile @container min-w-0">
         <div className="border-b border-zinc-200 px-4 py-3">
-          <h2 className="text-base font-semibold text-zinc-900">Get ICP profiles</h2>
+          <h2 className="text-base font-semibold text-zinc-900">
+            Get ICP profiles
+          </h2>
           <p className="text-sm text-zinc-500">
-            A job queries your discovery providers with the active ICP and produces candidate
-            leads. Discovered leads always go to human verification.
+            A job queries your discovery providers with the active ICP and
+            produces candidate leads. Discovered leads always go to human
+            verification.
           </p>
         </div>
         <div className="p-4">
@@ -55,9 +58,13 @@ function RunHistory() {
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-zinc-200 px-4 py-3">
         <div>
           <h2 className="text-base font-semibold text-zinc-900">Run history</h2>
-          <p className="text-sm text-zinc-500">Manual and scheduled runs. The last 50 are kept.</p>
+          <p className="text-sm text-zinc-500">
+            Manual and scheduled runs. The last 50 are kept.
+          </p>
         </div>
-        <span className="text-xs text-zinc-400 tabular-nums">{runs.length} runs</span>
+        <span className="text-xs text-zinc-400 tabular-nums">
+          {runs.length} runs
+        </span>
       </div>
       <div className="scrollbar-thin max-h-[340px] overflow-auto">
         <table className="w-full min-w-[760px] text-left text-sm">
@@ -76,26 +83,36 @@ function RunHistory() {
           <tbody>
             {runs.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-sm text-zinc-500">
-                  No runs yet. Run a manual job or a schedule to see results here.
+                <td
+                  colSpan={8}
+                  className="px-4 py-8 text-center text-sm text-zinc-500"
+                >
+                  No runs yet. Run a manual job or a schedule to see results
+                  here.
                 </td>
               </tr>
             ) : (
               runs.map((r) => (
-                <tr key={r.id} className="border-b border-zinc-100 last:border-0">
+                <tr
+                  key={r.id}
+                  className="border-b border-zinc-100 last:border-0"
+                >
                   <td className="whitespace-nowrap px-3 py-2.5">
                     <span
                       className={cn(
                         "rounded-md border px-2 py-0.5 text-xs font-medium",
                         r.type === "manual"
                           ? "border-sky-200 bg-sky-50 text-sky-700"
-                          : "border-violet-200 bg-violet-50 text-violet-700"
+                          : "border-violet-200 bg-violet-50 text-violet-700",
                       )}
                     >
                       {r.type === "manual" ? "Manual" : "Cron"}
                     </span>
                     {r.scheduleName && (
-                      <div className="mt-0.5 max-w-[140px] truncate text-xs text-zinc-400" title={r.scheduleName}>
+                      <div
+                        className="mt-0.5 max-w-[140px] truncate text-xs text-zinc-400"
+                        title={r.scheduleName}
+                      >
                         {r.scheduleName}
                       </div>
                     )}
@@ -106,15 +123,22 @@ function RunHistory() {
                     </div>
                   </td>
                   <td className="max-w-[200px] px-3 py-2.5 text-zinc-600">
-                    <div className="truncate" title={r.providers.map(providerLabel).join(", ")}>
+                    <div
+                      className="truncate"
+                      title={r.providers.map(providerLabel).join(", ")}
+                    >
                       {r.providers.map(providerLabel).join(", ")}
                     </div>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-zinc-600">
                     {fmt(r.startedAt)}
                   </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{r.found}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{r.duplicates}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums">
+                    {r.found}
+                  </td>
+                  <td className="px-3 py-2.5 text-right tabular-nums">
+                    {r.duplicates}
+                  </td>
                   <td className="px-3 py-2.5 text-right font-medium tabular-nums text-teal-700">
                     {r.added}
                   </td>
@@ -126,7 +150,7 @@ function RunHistory() {
                           ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                           : r.status === "failed"
                             ? "border-rose-200 bg-rose-50 text-rose-700"
-                            : "border-sky-200 bg-sky-50 text-sky-700"
+                            : "border-sky-200 bg-sky-50 text-sky-700",
                       )}
                     >
                       {r.status}

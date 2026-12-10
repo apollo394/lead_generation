@@ -22,12 +22,14 @@ export function ProviderPicker({
             key={p.id}
             type="button"
             aria-pressed={on}
-            onClick={() => onChange(on ? value.filter((v) => v !== p.id) : [...value, p.id])}
+            onClick={() =>
+              onChange(on ? value.filter((v) => v !== p.id) : [...value, p.id])
+            }
             className={cn(
               "inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1.5 text-sm transition-colors",
               on
                 ? "border-teal-700 bg-teal-700 text-white"
-                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
             )}
           >
             {on && <Check className="h-3 w-3" />}

@@ -16,7 +16,10 @@ export function ManualJobPanel() {
   const profiles = useIcpStore((s) => s.profiles);
   const activeIcpId = useIcpStore((s) => s.activeIcpId);
   const [icpOverride, setIcpOverride] = useState<string | null>(null);
-  const [providers, setProviders] = useState<DiscoveryProvider[]>(["apollo", "hunter"]);
+  const [providers, setProviders] = useState<DiscoveryProvider[]>([
+    "apollo",
+    "hunter",
+  ]);
   const [max, setMax] = useState(12);
   const [dedupe, setDedupe] = useState(true);
   const [running, setRunning] = useState(false);
@@ -67,7 +70,9 @@ export function ManualJobPanel() {
             max={200}
             value={max}
             className="max-w-[160px]"
-            onChange={(e) => setMax(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+            onChange={(e) =>
+              setMax(Math.max(0, Math.floor(Number(e.target.value) || 0)))
+            }
           />
         </Field>
         <div className="@3xl:col-span-2">
@@ -76,23 +81,35 @@ export function ManualJobPanel() {
           </Field>
         </div>
         <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-700">
-          <Switch checked={dedupe} onCheckedChange={setDedupe} aria-label="Dedupe against existing leads" />
+          <Switch
+            checked={dedupe}
+            onCheckedChange={setDedupe}
+            aria-label="Dedupe against existing leads"
+          />
           Dedupe against existing leads
         </label>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={run} disabled={!canRun}>
-          {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+          {running ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Play className="h-4 w-4" />
+          )}
           {running ? "Running…" : "Run now"}
         </Button>
         <p className="min-w-0 text-xs text-zinc-500">
-          Discovered leads always go to human verification. Nothing is contacted automatically.
+          Discovered leads always go to human verification. Nothing is contacted
+          automatically.
         </p>
       </div>
 
       {running && (
-        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3" role="status">
+        <div
+          className="rounded-lg border border-zinc-200 bg-zinc-50 p-3"
+          role="status"
+        >
           <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-zinc-600">
             <span className="truncate">{progress.label}</span>
             <span className="tabular-nums">{progress.percent}%</span>
@@ -140,7 +157,9 @@ export function Field({
 }) {
   return (
     <div className="min-w-0">
-      <label className="mb-1 block text-xs font-medium text-zinc-600">{label}</label>
+      <label className="mb-1 block text-xs font-medium text-zinc-600">
+        {label}
+      </label>
       {children}
       {hint && <p className="mt-1 text-xs text-zinc-400">{hint}</p>}
     </div>

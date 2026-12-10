@@ -20,6 +20,7 @@ import {
   filterFromCatalog,
   icpCatalog,
 } from "@/config/icp-fields";
+import type { IcpCategory } from "@/config/icp-fields";
 import type { IcpFilter, IcpFilterKey, IcpFilterType } from "@/types";
 import { uid } from "@/lib/utils";
 
@@ -88,7 +89,7 @@ function TextFieldsForm({
   onSubmit: (values: Record<string, string>) => void;
 }) {
   const [values, setValues] = useState<Record<string, string>>(
-    Object.fromEntries(fields.map((f) => [f.key, initial?.[f.key] ?? ""]))
+    Object.fromEntries(fields.map((f) => [f.key, initial?.[f.key] ?? ""])),
   );
   const valid = fields.every((f) => !f.required || values[f.key]?.trim());
   return (
@@ -110,14 +111,18 @@ function TextFieldsForm({
               className="min-h-[72px]"
               placeholder={f.placeholder}
               value={values[f.key]}
-              onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
+              onChange={(e) =>
+                setValues({ ...values, [f.key]: e.target.value })
+              }
             />
           ) : (
             <Input
               autoFocus={f === fields[0]}
               placeholder={f.placeholder}
               value={values[f.key]}
-              onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
+              onChange={(e) =>
+                setValues({ ...values, [f.key]: e.target.value })
+              }
             />
           )}
         </div>
@@ -147,12 +152,15 @@ export function AddFilterDialog({
   onOpenChange,
   usedKeys,
   sectionTitle,
+  category,
   onAdd,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   usedKeys: IcpFilterKey[];
   sectionTitle: string;
+  /** When set, only catalog filters that belong to this section's category are offered. */
+  category?: IcpCategory;
   onAdd: (filter: IcpFilter) => void;
 }) {
   return (
@@ -166,6 +174,7 @@ export function AddFilterDialog({
         </DialogHeader>
         <AddFilterBody
           usedKeys={usedKeys}
+          category={category}
           onAdd={(f) => {
             onAdd(f);
             onOpenChange(false);
@@ -179,53 +188,69 @@ export function AddFilterDialog({
 
 function AddFilterBody({
   usedKeys,
+  category: scope,
   onAdd,
   onCancel,
 }: {
   usedKeys: IcpFilterKey[];
+  category?: IcpCategory;
   onAdd: (filter: IcpFilter) => void;
   onCancel: () => void;
 }) {
   return (
     <Tabs defaultValue="catalog">
       <TabsList>
-        <TabsTrigger value="catalog">From catalog</TabsTrigger>
+        <TabsTrigger value="catalog">
+          {scope ? `${categoryLabels[scope]} filters` : "From catalog"}
+        </TabsTrigger>
         <TabsTrigger value="custom">Custom filter</TabsTrigger>
       </TabsList>
 
       <TabsContent value="catalog" className="mt-3">
         <div className="scrollbar-none max-h-[48vh] space-y-3 overflow-y-auto pr-1">
-          {categoryOrder.map((category) => {
-            const entries = icpCatalog.filter((e) => e.category === category);
-            return (
-              <div key={category}>
-                <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
-                  {categoryLabels[category]}
+          {categoryOrder
+            .filter((c) => !scope || c === scope)
+            .map((category) => {
+              const entries = icpCatalog.filter((e) => e.category === category);
+              return (
+                <div key={category}>
+                  {!scope && (
+                    <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
+                      {categoryLabels[category]}
+                    </div>
+                  )}
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    {entries.map((entry) => {
+                      const used = usedKeys.includes(entry.key);
+                      return (
+                        <button
+                          key={entry.key}
+                          type="button"
+                          disabled={used}
+                          onClick={() => onAdd(filterFromCatalog(entry))}
+                          className="min-w-0 cursor-pointer rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left transition-colors hover:border-teal-300 hover:bg-teal-50/50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <div
+                            className="truncate text-sm font-medium text-zinc-900"
+                            title={entry.label}
+                          >
+                            {entry.label}
+                          </div>
+                          <div
+                            className="truncate text-xs text-zinc-500"
+                            title={entry.description}
+                          >
+                            {used
+                              ? "Already in this profile"
+                              : entry.description}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="grid gap-1.5 sm:grid-cols-2">
-                  {entries.map((entry) => {
-                    const used = usedKeys.includes(entry.key);
-                    return (
-                      <button
-                        key={entry.key}
-                        type="button"
-                        disabled={used}
-                        onClick={() => onAdd(filterFromCatalog(entry))}
-                        className="min-w-0 cursor-pointer rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left transition-colors hover:border-teal-300 hover:bg-teal-50/50 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <div className="truncate text-sm font-medium text-zinc-900" title={entry.label}>
-                          {entry.label}
-                        </div>
-                        <div className="truncate text-xs text-zinc-500" title={entry.description}>
-                          {used ? "Already in this profile" : entry.description}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
         </div>
         <div className="mt-4 flex justify-end">
           <Button variant="outline" size="sm" onClick={onCancel}>
@@ -269,13 +294,21 @@ function CustomFilterForm({
   function submit() {
     if (!label.trim()) return;
     const selected: IcpFilter["selected"] =
-      type === "boolean" ? true : type === "range" ? [0, 1000] : type === "text" ? "" : [];
+      type === "boolean"
+        ? true
+        : type === "range"
+          ? [0, 1000]
+          : type === "text"
+            ? ""
+            : [];
     onAdd({
       id: uid("flt"),
       label: label.trim(),
       description: description.trim() || undefined,
       type,
-      options: hasOptions ? options.map((o) => ({ id: o, label: o, custom: true })) : [],
+      options: hasOptions
+        ? options.map((o) => ({ id: o, label: o, custom: true }))
+        : [],
       selected,
       required: required || undefined,
     });
@@ -302,7 +335,9 @@ function CustomFilterForm({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-600">Type</label>
+          <label className="mb-1 block text-xs font-medium text-zinc-600">
+            Type
+          </label>
           <SelectMenu
             value={type}
             onChange={(v) => setType(v as IcpFilterType)}
@@ -311,7 +346,9 @@ function CustomFilterForm({
         </div>
       </div>
       <div>
-        <label className="mb-1 block text-xs font-medium text-zinc-600">Description</label>
+        <label className="mb-1 block text-xs font-medium text-zinc-600">
+          Description
+        </label>
         <Input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -321,7 +358,9 @@ function CustomFilterForm({
 
       {hasOptions && (
         <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-600">Options</label>
+          <label className="mb-1 block text-xs font-medium text-zinc-600">
+            Options
+          </label>
           <div className="flex gap-2">
             <Input
               value={optionDraft}
@@ -334,7 +373,13 @@ function CustomFilterForm({
                 }
               }}
             />
-            <Button type="button" variant="secondary" size="sm" className="h-9" onClick={addOption}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="h-9"
+              onClick={addOption}
+            >
               <Plus className="h-3.5 w-3.5" /> Add
             </Button>
           </div>

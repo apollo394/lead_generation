@@ -18,6 +18,11 @@ import {
   TextFieldsDialog,
 } from "@/components/icp/icp-dialogs";
 import { FilterRow } from "@/components/icp/filter-row";
+import {
+  categoryOrder,
+  getCatalogEntry,
+  type IcpCategory,
+} from "@/config/icp-fields";
 import { cn } from "@/lib/utils";
 import { estimateResultCount } from "@/services/qualification/filter-leads";
 import { useActiveIcp, useIcpStore } from "@/store/icp-store";
@@ -32,6 +37,18 @@ type DialogState =
   | { kind: "addFilter"; section: IcpSection }
   | { kind: "clear" }
   | null;
+
+/** Which catalog category a section belongs to: default sections by id, custom ones by their filters. */
+function sectionCategory(section: IcpSection): IcpCategory | undefined {
+  const fromId = section.id.replace(/^sec_/, "") as IcpCategory;
+  if (section.id.startsWith("sec_") && categoryOrder.includes(fromId))
+    return fromId;
+  for (const f of section.filters) {
+    const entry = f.catalogKey ? getCatalogEntry(f.catalogKey) : undefined;
+    if (entry) return entry.category;
+  }
+  return undefined;
+}
 
 export function IcpBuilder() {
   const leads = useLeadStore((s) => s.leads);
@@ -156,33 +173,34 @@ export function IcpBuilder() {
                 </button>
                 <div className="ml-auto flex shrink-0 items-center gap-1">
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
+                    className="h-9 border-teal-600 bg-white px-3 text-sm font-semibold text-teal-800 shadow-sm hover:bg-teal-100"
                     onClick={() => setDialog({ kind: "addFilter", section })}
                   >
-                    <Plus className="h-3.5 w-3.5" /> Add filter
+                    <Plus className="h-4 w-4" /> Add filter
                   </Button>
                   <button
                     type="button"
-                    className="cursor-pointer rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-600 shadow-sm hover:bg-zinc-100 hover:text-zinc-900"
                     title="Rename section"
                     aria-label={`Rename ${section.title}`}
                     onClick={() =>
                       setDialog({ kind: "renameSection", section })
                     }
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <Pencil className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
-                    className="cursor-pointer rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-rose-600"
+                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-rose-300 bg-rose-50 text-rose-600 shadow-sm hover:bg-rose-100"
                     title="Delete section"
                     aria-label={`Delete ${section.title}`}
                     onClick={() =>
                       setDialog({ kind: "deleteSection", section })
                     }
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </div>
@@ -239,17 +257,22 @@ export function IcpBuilder() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-teal-500 bg-teal-50 px-4 py-3">
           <Button
-            variant="secondary"
-            size="sm"
+            variant="success"
+            size="lg"
+            className="h-11 px-5 text-base font-semibold shadow-md"
             onClick={() => setDialog({ kind: "addSection" })}
           >
-            <FolderPlus className="h-3.5 w-3.5" /> Add section
+            <FolderPlus className="h-5 w-5" /> Add section
           </Button>
-          <span className="text-xs text-zinc-400">
-            Changes are saved automatically in this browser.
-          </span>
+          <div className="min-w-0 flex-1 text-sm text-teal-900">
+            Group more filters into a new section, e.g. funding signals or
+            buying intent.
+            <span className="block text-xs text-teal-700/80">
+              Changes are saved automatically in this browser.
+            </span>
+          </div>
         </div>
       </div>
 
@@ -347,6 +370,11 @@ export function IcpBuilder() {
         onOpenChange={(o) => !o && close()}
         usedKeys={usedKeys}
         sectionTitle={dialog?.kind === "addFilter" ? dialog.section.title : ""}
+        category={
+          dialog?.kind === "addFilter"
+            ? sectionCategory(dialog.section)
+            : undefined
+        }
         onAdd={(filter) => {
           if (dialog?.kind === "addFilter")
             store().addFilter(profileId, dialog.section.id, filter);

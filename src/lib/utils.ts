@@ -13,6 +13,17 @@ export function formatDate(iso: string) {
   });
 }
 
+/** Fixed-locale date + time so server and client render the same text (the timezone is still the viewer's). */
+export function formatDateTime(iso: string) {
+  return new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export function formatRelativeDate(iso: string, nowMs = Date.UTC(2026, 2, 9, 12, 0, 0)) {
   const date = new Date(iso);
   const diffMs = nowMs - date.getTime();

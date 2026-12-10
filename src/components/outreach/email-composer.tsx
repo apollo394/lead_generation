@@ -30,7 +30,7 @@ import {
   emailTemplates,
   regenerateDraftWithAi,
 } from "@/services/outreach/draft-service";
-import { copyToClipboard } from "@/lib/utils";
+import { copyToClipboard, formatDateTime } from "@/lib/utils";
 import { useOutreachStore } from "@/store/outreach-store";
 import { useSettingsStore } from "@/store/settings-store";
 import type { Lead } from "@/types";
@@ -400,8 +400,9 @@ export function EmailComposer({
               className="flex items-start justify-between gap-3 rounded-lg border border-zinc-100 bg-zinc-50 px-3 py-2 text-sm"
             >
               <span className="text-zinc-700">{activity.description}</span>
-              <span className="shrink-0 text-[11px] text-zinc-400">
-                {new Date(activity.createdAt).toLocaleString()}
+              {/* Timezone can differ between server and browser, so skip the hydration text check here. */}
+              <span className="shrink-0 text-[11px] text-zinc-400" suppressHydrationWarning>
+                {formatDateTime(activity.createdAt)}
               </span>
             </li>
           ))}

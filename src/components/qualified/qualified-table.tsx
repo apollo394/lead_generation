@@ -20,19 +20,34 @@ import type { ContactCandidate, Lead } from "@/types";
 
 export interface QualifiedRow {
   lead: Lead;
+  /** Already handed to Outreach (status contact_identified); the contact can still be changed. */
+  inOutreach: boolean;
   contactsFound: number;
   primary?: ContactCandidate;
 }
 
-export function ContactStatusBadge({ identified }: { identified: boolean }) {
+export function ContactStatusBadge({
+  identified,
+  inOutreach,
+}: {
+  identified: boolean;
+  inOutreach?: boolean;
+}) {
   return (
-    <span
-      className={cn(
-        "inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium",
-        identified ? "bg-teal-50 text-teal-700" : "bg-amber-50 text-amber-800"
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <span
+        className={cn(
+          "inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium",
+          identified ? "bg-teal-50 text-teal-700" : "bg-amber-50 text-amber-800"
+        )}
+      >
+        {identified ? "Contact identified" : "Needs contact"}
+      </span>
+      {inOutreach && (
+        <span className="inline-flex whitespace-nowrap rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+          In Outreach
+        </span>
       )}
-    >
-      {identified ? "Contact identified" : "Needs contact"}
     </span>
   );
 }
@@ -116,7 +131,9 @@ export function QualifiedTable({
         id: "status",
         header: "Status",
         accessorFn: (r) => (r.primary ? 1 : 0),
-        cell: ({ row }) => <ContactStatusBadge identified={Boolean(row.original.primary)} />,
+        cell: ({ row }) => (
+          <ContactStatusBadge identified={Boolean(row.original.primary)} inOutreach={row.original.inOutreach} />
+        ),
       },
       {
         id: "open",

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import {
   Check,
   ClipboardCopy,
@@ -33,7 +34,13 @@ import { copyToClipboard } from "@/lib/utils";
 import { useOutreachStore } from "@/store/outreach-store";
 import type { Lead } from "@/types";
 
-export function EmailComposer({ lead }: { lead: Lead }) {
+export function EmailComposer({
+  lead,
+  canChangeContact = false,
+}: {
+  lead: Lead;
+  canChangeContact?: boolean;
+}) {
   const saveDraft = useOutreachStore((s) => s.saveDraft);
   const markOutreachSent = useOutreachStore((s) => s.markOutreachSent);
   const recordResponse = useOutreachStore((s) => s.recordResponse);
@@ -41,11 +48,17 @@ export function EmailComposer({ lead }: { lead: Lead }) {
   const completeFollowUp = useOutreachStore((s) => s.completeFollowUp);
   const setOutreachStatus = useOutreachStore((s) => s.setOutreachStatus);
 
-  const suggested = buildSuggestedDraft(lead, lead.draft?.templateId);
-  const [subject, setSubject] = useState(lead.draft?.subject || suggested.subject);
-  const [body, setBody] = useState(lead.draft?.body || suggested.body);
-  const [recipient, setRecipient] = useState(lead.draft?.recipient || suggested.recipient);
-  const [templateId, setTemplateId] = useState(lead.draft?.templateId || suggested.templateId || "tpl_growth_gap");
+  // `lead.contact` is already the confirmed primary contact (the parent overlays it). A draft saved for a
+  // different contact is ignored so the greeting and recipient always match the person you will contact.
+  const draft =
+    lead.draft && [lead.contact.email, lead.contact.fullName].includes(lead.draft.recipient)
+      ? lead.draft
+      : undefined;
+  const suggested = buildSuggestedDraft(lead, draft?.templateId);
+  const [subject, setSubject] = useState(draft?.subject || suggested.subject);
+  const [body, setBody] = useState(draft?.body || suggested.body);
+  const [recipient, setRecipient] = useState(draft?.recipient || suggested.recipient);
+  const [templateId, setTemplateId] = useState(draft?.templateId || suggested.templateId || "tpl_growth_gap");
   const [copied, setCopied] = useState<"email" | "contact" | null>(null);
   const [followUpDate, setFollowUpDate] = useState(
     lead.outreach?.followUpDate?.slice(0, 10) || ""
@@ -56,19 +69,6 @@ export function EmailComposer({ lead }: { lead: Lead }) {
   const [regenIndex, setRegenIndex] = useState(0);
   const [regenerating, setRegenerating] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
-
-  useEffect(() => {
-    const next = buildSuggestedDraft(lead, lead.draft?.templateId);
-    setSubject(lead.draft?.subject || next.subject);
-    setBody(lead.draft?.body || next.body);
-    setRecipient(lead.draft?.recipient || next.recipient);
-    setTemplateId(lead.draft?.templateId || next.templateId || "tpl_growth_gap");
-    setFollowUpDate(lead.outreach?.followUpDate?.slice(0, 10) || "");
-    setFollowUpNotes(lead.outreach?.followUpNotes || "");
-    setRegenIndex(0);
-    setDraftSaved(false);
-    setRegenerating(false);
-  }, [lead]);
 
   function applyTemplate(id: string) {
     const draft = buildSuggestedDraft(lead, id);
@@ -147,7 +147,18 @@ export function EmailComposer({ lead }: { lead: Lead }) {
             </div>
             <div className="text-xs text-teal-900/70">
               {lead.contact.fullName} · {lead.contact.jobTitle}
-              {lead.contact.email ? ` · ${lead.contact.email}` : ""}
+              {lead.contact.email ? ` · ${lead.contact.email}` : " · LinkedIn only"}
+              {canChangeContact && (
+                <>
+                  {" · "}
+                  <Link
+                    href={`/qualified?lead=${lead.id}`}
+                    className="font-medium underline underline-offset-2 hover:text-teal-950"
+                  >
+                    Change contact
+                  </Link>
+                </>
+              )}
             </div>
           </div>
           <OutreachBadge status={lead.outreachStatus} />

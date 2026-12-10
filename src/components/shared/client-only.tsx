@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-/** Defer interactive children until after mount to avoid prerender time APIs. */
+const subscribe = () => () => {};
+
+/** Defer interactive children until after hydration to avoid prerender time APIs. */
 export function ClientOnly({
   children,
   fallback = null,
@@ -10,11 +12,12 @@ export function ClientOnly({
   children: React.ReactNode;
   fallback?: React.ReactNode;
 }) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // false on the server and during hydration, true afterwards (no effect + setState needed).
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false
+  );
 
   if (!mounted) return <>{fallback}</>;
   return <>{children}</>;

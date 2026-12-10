@@ -69,6 +69,14 @@ export function isQualified(lead: Lead): boolean {
   return lead.status === "verified";
 }
 
+/**
+ * Leads listed in step 4: verified leads, plus leads already handed to Outreach whose contact can still be
+ * changed (no draft saved and nothing sent yet).
+ */
+export function isContactStage(lead: Lead): boolean {
+  return lead.status === "verified" || lead.status === "contact_identified";
+}
+
 /** Outreach items that still need a human action (drives the sidebar badge). */
 export function needsOutreachAction(lead: Lead): boolean {
   return (

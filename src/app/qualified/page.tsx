@@ -6,7 +6,7 @@ import { LeadQuickView } from "@/components/leads/lead-quick-view";
 import { ContactPanel } from "@/components/qualified/contact-panel";
 import { QualifiedTable, type QualifiedRow } from "@/components/qualified/qualified-table";
 import { CountPill, PageHeader } from "@/components/shared/page-header";
-import { isQualified } from "@/lib/lead-utils";
+import { isContactStage } from "@/lib/lead-utils";
 import { useContactStore } from "@/store/contact-store";
 import { useLeadStore } from "@/store/lead-store";
 
@@ -21,10 +21,11 @@ function QualifiedWorkspace() {
 
   const rows = useMemo<QualifiedRow[]>(
     () =>
-      leads.filter(isQualified).map((lead) => {
+      leads.filter(isContactStage).map((lead) => {
         const candidates = candidatesByLead[lead.id] ?? [];
         return {
           lead,
+          inOutreach: lead.status === "contact_identified",
           contactsFound: candidates.length,
           primary: candidates.find((c) => c.id === primaryByLead[lead.id]),
         };
@@ -32,7 +33,8 @@ function QualifiedWorkspace() {
     [leads, candidatesByLead, primaryByLead]
   );
 
-  const selected = rows.find((r) => r.lead.id === selectedId)?.lead;
+  const selectedRow = rows.find((r) => r.lead.id === selectedId);
+  const selected = selectedRow?.lead;
   const needContact = rows.filter((r) => !r.primary).length;
   const quickLead = leads.find((l) => l.id === quickViewId) ?? null;
 
@@ -68,7 +70,7 @@ function QualifiedWorkspace() {
               <ContactPanel
                 key={selected.id}
                 lead={selected}
-                onMovedToOutreach={() => setSelectedId(undefined)}
+                inOutreach={selectedRow?.inOutreach ?? false}
               />
             ) : (
               <div className="bento-tile flex min-h-[200px] items-center justify-center p-8 text-center text-sm text-zinc-500">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
@@ -46,13 +47,7 @@ const emailStateLabels: Record<EmailVerificationState, string> = {
 };
 
 /** Contact workspace for one qualified lead. Parent keys this by lead id so local state resets per lead. */
-export function ContactPanel({
-  lead,
-  onMovedToOutreach,
-}: {
-  lead: Lead;
-  onMovedToOutreach: () => void;
-}) {
+export function ContactPanel({ lead, inOutreach }: { lead: Lead; inOutreach: boolean }) {
   const candidates = useContactStore((s) => s.candidatesByLead[lead.id]) ?? EMPTY;
   const primaryId = useContactStore((s) => s.primaryByLead[lead.id]);
   const addCandidates = useContactStore((s) => s.addCandidates);
@@ -139,7 +134,6 @@ export function ContactPanel({
       href: `/outreach?lead=${lead.id}`,
       hrefLabel: "Open in Outreach",
     });
-    onMovedToOutreach();
   }
 
   return (
@@ -152,7 +146,7 @@ export function ContactPanel({
               {lead.company.industry} · {[lead.company.location.city, lead.company.location.country].filter(Boolean).join(", ")}
             </div>
           </div>
-          <ContactStatusBadge identified={Boolean(primary)} />
+          <ContactStatusBadge identified={Boolean(primary)} inOutreach={inOutreach} />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" onClick={() => void findContacts()} disabled={finding}>
@@ -284,6 +278,12 @@ export function ContactPanel({
                       size="icon"
                       className="h-8 w-8 text-zinc-500 hover:text-rose-600"
                       aria-label={`Remove ${c.name}`}
+                      disabled={inOutreach && isPrimary}
+                      title={
+                        inOutreach && isPrimary
+                          ? "Choose another primary contact before removing this one"
+                          : undefined
+                      }
                       onClick={() => setRemoveTarget(c)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -302,22 +302,34 @@ export function ContactPanel({
             <span className="text-zinc-600">
               Primary: <span className="font-medium text-zinc-900">{primary.name}</span>
             </span>
-            <button
-              type="button"
-              className="cursor-pointer text-xs text-zinc-500 underline underline-offset-2 hover:text-zinc-800"
-              onClick={() => clearPrimary(lead.id)}
-            >
-              Clear selection
-            </button>
+            {!inOutreach && (
+              <button
+                type="button"
+                className="cursor-pointer text-xs text-zinc-500 underline underline-offset-2 hover:text-zinc-800"
+                onClick={() => clearPrimary(lead.id)}
+              >
+                Clear selection
+              </button>
+            )}
           </div>
         ) : (
           <p className="mb-3 text-sm text-zinc-500">Choose a primary contact to continue.</p>
         )}
-        <Button className="w-full" variant="success" disabled={!primary} onClick={moveOn}>
-          Move to outreach <ArrowRight className="h-4 w-4" />
-        </Button>
+        {inOutreach ? (
+          <Button className="w-full" variant="success" asChild>
+            <Link href={`/outreach?lead=${lead.id}`}>
+              Open in Outreach <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        ) : (
+          <Button className="w-full" variant="success" disabled={!primary} onClick={moveOn}>
+            Move to outreach <ArrowRight className="h-4 w-4" />
+          </Button>
+        )}
         <p className="mt-2 text-center text-xs text-zinc-500">
-          Nothing is sent. You review and send every email yourself in Outreach.
+          {inOutreach
+            ? "This lead is already in Outreach. Changing the primary contact updates its drafts."
+            : "Nothing is sent. You review and send every email yourself in Outreach."}
         </p>
       </div>
 

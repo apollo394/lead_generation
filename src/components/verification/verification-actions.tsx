@@ -22,7 +22,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { IntelligencePanel } from "@/components/verification/intelligence-panel";
 import {
   QualificationBadge,
   ScorePill,
@@ -233,8 +232,6 @@ export function VerificationActions({
             </div>
           </section>
         </div>
-
-        <IntelligencePanel lead={lead} />
 
         <section className="bento-tile p-4">
           <div className="mb-3 flex items-center justify-between">

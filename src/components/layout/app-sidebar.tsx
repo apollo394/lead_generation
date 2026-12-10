@@ -16,6 +16,7 @@ import {
 import { LoginDialog } from "@/components/layout/login-dialog";
 import { ProfileDialog } from "@/components/layout/profile-dialog";
 import { cn } from "@/lib/utils";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { useAuthStore } from "@/store/auth-store";
 import {
   isPendingVerification,
@@ -87,7 +88,9 @@ export function AppSidebar() {
   const setSidebarCollapsed = useUiStore((s) => s.setSidebarCollapsed);
   const [loginOpen, setLoginOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const collapsed = sidebarCollapsed;
+  // Below 1024px the sidebar stays icon-only so page content keeps its width (no hover-expand).
+  const narrow = useMediaQuery("(max-width: 1023px)");
+  const collapsed = sidebarCollapsed || narrow;
 
   const counts: Record<string, number> = {
     "/verification": leads.filter(isPendingVerification).length,
@@ -102,7 +105,7 @@ export function AppSidebar() {
         collapsed ? "w-[76px]" : "w-[288px]"
       )}
       // Hovering a collapsed sidebar expands it; it stays open until the collapse button is clicked.
-      onMouseEnter={() => sidebarCollapsed && setSidebarCollapsed(false)}
+      onMouseEnter={() => !narrow && sidebarCollapsed && setSidebarCollapsed(false)}
     >
     <aside className="bento-tile flex h-full w-full flex-col overflow-hidden">
       <div className={cn(collapsed ? "px-2 py-4" : "px-4 py-4")}>
@@ -127,7 +130,7 @@ export function AppSidebar() {
               </div>
             )}
           </Link>
-          {!sidebarCollapsed && (
+          {!collapsed && (
             <button
               type="button"
               onClick={toggleSidebar}

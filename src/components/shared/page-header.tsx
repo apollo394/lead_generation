@@ -22,12 +22,12 @@ export function PageHeader({
         className
       )}
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_16rem]">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           <h1 className="text-3xl font-semibold tracking-tight text-teal-700 sm:text-4xl">
             {title}
           </h1>
-          <p className="min-w-[220px] max-w-2xl flex-1 text-base leading-snug text-zinc-500">
+          <p className="min-w-[min(100%,220px)] max-w-2xl flex-1 text-base leading-snug text-zinc-500">
             {description}
           </p>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -16,8 +16,10 @@ import {
 import type { Lead } from "@/types";
 import { sourceTypeLabels } from "@/lib/labels";
 
-const COLORS = ["#0f766e", "#1d4ed8", "#a16207", "#be123c", "#52525b", "#7c3aed"];
+const COLORS = ["#0f766e", "#1d4ed8", "#a16207", "#be123c", "#52525b", "#7c3aed", "#0891b2"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const TOOLTIP_STYLE = { borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 };
+const AXIS_TICK = { fontSize: 12, fill: "#71717a" };
 
 /** Build a stable 14-day window from lead data (no wall-clock Date.now). */
 function buildDiscoverySeries(leads: Lead[]) {
@@ -37,6 +39,39 @@ function buildDiscoverySeries(leads: Lead[]) {
     const label = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
     return { label, key, value: 0 };
   });
+}
+
+/** Track an element's content width so chart labels can adapt to the card, not the viewport. */
+function useElementWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+interface TickProps {
+  x?: number;
+  y?: number;
+  payload?: { value: string };
+  maxChars: number;
+}
+
+/** Single-line Y tick that truncates with an ellipsis and exposes the full name via <title>. */
+function TruncatedTick({ x = 0, y = 0, payload, maxChars }: TickProps) {
+  const full = payload?.value ?? "";
+  const text = full.length > maxChars ? `${full.slice(0, Math.max(1, maxChars - 1))}…` : full;
+  return (
+    <text x={x - 8} y={y} dy={4} textAnchor="end" fontSize={12} fill="#52525b">
+      <title>{full}</title>
+      {text}
+    </text>
+  );
 }
 
 export function LeadCharts({ leads }: { leads: Lead[] }) {
@@ -82,124 +117,129 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
 
   const { discoveryByDay, bySource, byIndustry, byQual } = chartData;
 
-  // Size the industry axis to the longest label so each name stays on a single line.
+  const [industryRef, industryWidth] = useElementWidth<HTMLDivElement>();
+  // Reserve at most ~45% of the card for labels. Labels never wrap; they truncate with a tooltip.
   const industryLabelWidth = useMemo(() => {
     const longest = byIndustry.reduce((max, i) => Math.max(max, i.name.length), 0);
-    return Math.min(Math.max(longest * 7 + 12, 104), 200);
-  }, [byIndustry]);
+    const wanted = longest * 6.6 + 20;
+    const cap = industryWidth > 0 ? industryWidth * 0.45 : 200;
+    return Math.round(Math.min(Math.max(wanted, 72), Math.max(cap, 72), 220));
+  }, [byIndustry, industryWidth]);
+  const industryMaxChars = Math.max(6, Math.floor((industryLabelWidth - 16) / 6.4));
 
-  // Legend split: Hunter / Google Business / PhantomBuster on the left,
-  // Apollo / Public Directory / Manual (then any others) on the right.
   // Colours stay tied to each source's slice index in the donut.
   const sourceLegend = useMemo(() => {
     const leftOrder = ["Hunter", "Google Business", "PhantomBuster"];
-    const rightOrder = ["Apollo", "Public Directory", "Manual"];
     const items = bySource.map((s, i) => ({ ...s, color: COLORS[i % COLORS.length] }));
     const left = leftOrder
       .map((name) => items.find((s) => s.name === name))
       .filter((s): s is (typeof items)[number] => Boolean(s));
-    const right = [
-      ...rightOrder
-        .map((name) => items.find((s) => s.name === name))
-        .filter((s): s is (typeof items)[number] => Boolean(s)),
-      ...items.filter((s) => ![...leftOrder, ...rightOrder].includes(s.name)),
-    ];
+    const right = items.filter((s) => !leftOrder.includes(s.name));
     return { left, right };
   }, [bySource]);
 
   return (
-    <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1.6fr)]">
-      <ChartCard title="Discovery over time" subtitle="Last 14 days">
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={discoveryByDay}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
-            <XAxis
-              dataKey="label"
-              tick={{ fontSize: 12, fill: "#71717a" }}
-              axisLine={false}
-              tickLine={false}
-              interval={2}
-            />
-            <YAxis
-              allowDecimals={false}
-              tick={{ fontSize: 12, fill: "#71717a" }}
-              axisLine={false}
-              tickLine={false}
-              width={28}
-            />
-            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 }} />
-            <Bar dataKey="value" fill="#0f766e" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
-
-      <ChartCard title="Leads by source" subtitle="Provider attribution">
-        <div className="grid h-[200px] grid-cols-[minmax(0,1fr)_152px_minmax(0,1fr)] items-center gap-1.5">
-          <SourceLegend items={sourceLegend.left} align="left" />
-          <ResponsiveContainer width="100%" height={196}>
-            <PieChart>
-              <Pie
-                data={bySource}
-                dataKey="value"
-                nameKey="name"
-                innerRadius={48}
-                outerRadius={74}
-                paddingAngle={2}
-              >
-                {bySource.map((_, i) => (
-                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 }} />
-            </PieChart>
+    // The wrapper is a size container: columns react to the space next to the sidebar, not the viewport.
+    <div className="@container min-w-0">
+      <div className="grid min-w-0 grid-cols-1 gap-3 @2xl:grid-cols-2 @7xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1.6fr)]">
+        <ChartCard title="Discovery over time" subtitle="Last 14 days">
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={discoveryByDay}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
+              <XAxis
+                dataKey="label"
+                tick={AXIS_TICK}
+                axisLine={false}
+                tickLine={false}
+                interval="preserveStartEnd"
+                minTickGap={16}
+              />
+              <YAxis
+                allowDecimals={false}
+                tick={AXIS_TICK}
+                axisLine={false}
+                tickLine={false}
+                width={28}
+              />
+              <Tooltip contentStyle={TOOLTIP_STYLE} />
+              <Bar dataKey="value" fill="#0f766e" radius={[4, 4, 0, 0]} />
+            </BarChart>
           </ResponsiveContainer>
-          <SourceLegend items={sourceLegend.right} align="right" />
-        </div>
-      </ChartCard>
+        </ChartCard>
 
-      <ChartCard title="Qualification mix" subtitle="ICP match labels">
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={byQual}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
-            <XAxis
-              dataKey="label"
-              tick={{ fontSize: 12, fill: "#71717a" }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              allowDecimals={false}
-              tick={{ fontSize: 12, fill: "#71717a" }}
-              axisLine={false}
-              tickLine={false}
-              width={28}
-            />
-            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 }} />
-            <Bar dataKey="value" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+        <ChartCard title="Leads by source" subtitle="Provider attribution">
+          {/* Legend sits under the donut when the card is narrow, and either side when it is wide. */}
+          <div className="@container min-w-0">
+            <div className="grid min-w-0 grid-cols-1 items-center gap-2 @min-[360px]:grid-cols-[minmax(0,1fr)_152px_minmax(0,1fr)] @min-[360px]:gap-1.5">
+              <div className="order-2 min-w-0 @min-[360px]:order-1">
+                <SourceLegend items={sourceLegend.left} align="left" />
+              </div>
+              <div className="order-1 h-[196px] min-w-0 @min-[360px]:order-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={bySource}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={48}
+                      outerRadius={74}
+                      paddingAngle={2}
+                    >
+                      {bySource.map((_, i) => (
+                        <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="order-3 min-w-0">
+                <SourceLegend items={sourceLegend.right} align="right" />
+              </div>
+            </div>
+          </div>
+        </ChartCard>
 
-      <ChartCard title="Top industries" subtitle="Current pipeline">
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={byIndustry} layout="vertical" margin={{ left: 8, right: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f4f4f5" />
-            <XAxis type="number" allowDecimals={false} hide />
-            <YAxis
-              type="category"
-              dataKey="name"
-              width={industryLabelWidth + 16}
-              tickMargin={16}
-              interval={0}
-              tick={{ fontSize: 12, fill: "#52525b" }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 }} />
-            <Bar dataKey="value" fill="#0f766e" radius={[0, 4, 4, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+        <ChartCard title="Qualification mix" subtitle="ICP match labels">
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={byQual}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
+              <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <YAxis
+                allowDecimals={false}
+                tick={AXIS_TICK}
+                axisLine={false}
+                tickLine={false}
+                width={28}
+              />
+              <Tooltip contentStyle={TOOLTIP_STYLE} />
+              <Bar dataKey="value" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard title="Top industries" subtitle="Current pipeline">
+          <div ref={industryRef} className="min-w-0">
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={byIndustry} layout="vertical" margin={{ left: 0, right: 12 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f4f4f5" />
+                <XAxis type="number" allowDecimals={false} hide />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={industryLabelWidth}
+                  interval={0}
+                  tick={<TruncatedTick maxChars={industryMaxChars} />}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Bar dataKey="value" fill="#0f766e" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </ChartCard>
+      </div>
     </div>
   );
 }
@@ -212,19 +252,21 @@ function SourceLegend({
   align: "left" | "right";
 }) {
   return (
-    <div className={`flex flex-col gap-2 ${align === "left" ? "items-end" : "items-start"}`}>
+    <div
+      className={`flex min-w-0 flex-row flex-wrap justify-center gap-x-4 gap-y-1.5 @min-[360px]:flex-col @min-[360px]:flex-nowrap @min-[360px]:justify-start @min-[360px]:gap-y-2 ${
+        align === "left" ? "@min-[360px]:items-end" : "@min-[360px]:items-start"
+      }`}
+    >
       {items.map((s) => (
         <div
           key={s.name}
-          className={`flex items-center gap-1.5 text-[11px] leading-tight text-zinc-600 ${
-            align === "left" ? "flex-row-reverse text-right" : ""
+          title={s.name}
+          className={`flex min-w-0 items-center gap-1.5 text-[11px] leading-tight text-zinc-600 ${
+            align === "left" ? "@min-[360px]:flex-row-reverse @min-[360px]:text-right" : ""
           }`}
         >
-          <span
-            className="h-2.5 w-2.5 shrink-0 rounded-full"
-            style={{ background: s.color }}
-          />
-          {s.name}
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+          <span className="min-w-0 truncate">{s.name}</span>
         </div>
       ))}
     </div>
@@ -241,10 +283,14 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bento-tile p-5">
-      <div className="mb-3">
-        <div className="text-base font-semibold text-zinc-900">{title}</div>
-        <div className="text-sm text-zinc-500">{subtitle}</div>
+    <div className="bento-tile min-w-0 p-5">
+      <div className="mb-3 min-w-0">
+        <div className="truncate text-base font-semibold text-zinc-900" title={title}>
+          {title}
+        </div>
+        <div className="truncate text-sm text-zinc-500" title={subtitle}>
+          {subtitle}
+        </div>
       </div>
       {children}
     </div>

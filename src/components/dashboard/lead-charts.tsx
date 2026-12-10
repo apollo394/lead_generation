@@ -52,7 +52,24 @@ const ANIM = {
   animationEasing: "ease-out",
 } as const;
 const TOOLTIP_STYLE = { borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 };
-const AXIS_TICK = { fontSize: 12, fill: "#71717a" };
+const AXIS_TICK = { fontSize: 12, fill: "#52525b" };
+const AXIS_LINE = { stroke: "#a1a1aa", strokeWidth: 1.25 };
+const AXIS_TITLE = { fontSize: 12, fontWeight: 600, fill: "#3f3f46" };
+/** Axis titles tell the reader what each axis measures. */
+const xLabel = (value: string) => ({
+  value,
+  position: "insideBottom" as const,
+  offset: 0,
+  ...AXIS_TITLE,
+});
+const yLabel = (value: string) => ({
+  value,
+  angle: -90,
+  position: "insideLeft" as const,
+  offset: 4,
+  style: { textAnchor: "middle" as const },
+  ...AXIS_TITLE,
+});
 
 /** Stable pseudo-random 2-9 per day, so mock history looks the same on every render. */
 function demoCount(key: string) {
@@ -378,9 +395,9 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
   const yAxisProps = {
     allowDecimals: false,
     tick: AXIS_TICK,
-    axisLine: false,
-    tickLine: false,
-    width: 28,
+    axisLine: AXIS_LINE,
+    tickLine: AXIS_LINE,
+    width: 52,
   } as const;
 
   return (
@@ -397,13 +414,15 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
               {gridProps}
               <XAxis
                 dataKey="label"
+                label={xLabel("Date")}
+                height={46}
                 tick={AXIS_TICK}
-                axisLine={false}
-                tickLine={false}
+                axisLine={AXIS_LINE}
+                tickLine={AXIS_LINE}
                 interval="preserveStartEnd"
                 minTickGap={16}
               />
-              <YAxis {...yAxisProps} />
+              <YAxis {...yAxisProps} label={yLabel("Leads")} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Bar
                 {...ANIM}
@@ -463,11 +482,13 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
               {gridProps}
               <XAxis
                 dataKey="label"
+                label={xLabel("Match level")}
+                height={46}
                 tick={AXIS_TICK}
-                axisLine={false}
-                tickLine={false}
+                axisLine={AXIS_LINE}
+                tickLine={AXIS_LINE}
               />
-              <YAxis {...yAxisProps} />
+              <YAxis {...yAxisProps} label={yLabel("Leads")} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Bar
                 {...ANIM}
@@ -492,15 +513,24 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
                   horizontal={false}
                   stroke="#f4f4f5"
                 />
-                <XAxis type="number" allowDecimals={false} hide />
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  tick={AXIS_TICK}
+                  axisLine={AXIS_LINE}
+                  tickLine={AXIS_LINE}
+                  label={xLabel("Leads")}
+                  height={46}
+                />
                 <YAxis
                   type="category"
+                  label={yLabel("Industry")}
                   dataKey="name"
-                  width={industryLabelWidth}
+                  width={industryLabelWidth + 24}
                   interval={0}
                   tick={<TruncatedTick maxChars={industryMaxChars} />}
-                  axisLine={false}
-                  tickLine={false}
+                  axisLine={AXIS_LINE}
+                  tickLine={AXIS_LINE}
                 />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Bar
@@ -529,15 +559,24 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
                 horizontal={false}
                 stroke="#f4f4f5"
               />
-              <XAxis type="number" allowDecimals={false} hide />
+              <XAxis
+                type="number"
+                allowDecimals={false}
+                tick={AXIS_TICK}
+                axisLine={AXIS_LINE}
+                tickLine={AXIS_LINE}
+                label={xLabel("Leads")}
+                height={46}
+              />
               <YAxis
                 type="category"
+                label={yLabel("Stage")}
                 dataKey="name"
-                width={112}
+                width={136}
                 interval={0}
                 tick={AXIS_TICK}
-                axisLine={false}
-                tickLine={false}
+                axisLine={AXIS_LINE}
+                tickLine={AXIS_LINE}
               />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Bar {...ANIM} dataKey="value" radius={[0, 6, 6, 0]} barSize={22}>
@@ -567,12 +606,14 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
               {gridProps}
               <XAxis
                 dataKey="name"
+                label={xLabel("Employees")}
+                height={46}
                 tick={AXIS_TICK}
-                axisLine={false}
-                tickLine={false}
+                axisLine={AXIS_LINE}
+                tickLine={AXIS_LINE}
                 interval={0}
               />
-              <YAxis {...yAxisProps} />
+              <YAxis {...yAxisProps} label={yLabel("Leads")} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Area
                 {...ANIM}
@@ -599,15 +640,24 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
                 horizontal={false}
                 stroke="#f4f4f5"
               />
-              <XAxis type="number" allowDecimals={false} hide />
+              <XAxis
+                type="number"
+                allowDecimals={false}
+                tick={AXIS_TICK}
+                axisLine={AXIS_LINE}
+                tickLine={AXIS_LINE}
+                label={xLabel("Leads")}
+                height={46}
+              />
               <YAxis
                 type="category"
+                label={yLabel("Country")}
                 dataKey="name"
-                width={112}
+                width={136}
                 interval={0}
                 tick={<TruncatedTick maxChars={14} />}
-                axisLine={false}
-                tickLine={false}
+                axisLine={AXIS_LINE}
+                tickLine={AXIS_LINE}
               />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Bar
@@ -637,15 +687,21 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
               {gridProps}
               <XAxis
                 dataKey="name"
+                label={xLabel("Source")}
+                height={46}
                 tick={AXIS_TICK}
-                axisLine={false}
-                tickLine={false}
+                axisLine={AXIS_LINE}
+                tickLine={AXIS_LINE}
                 interval={0}
                 tickFormatter={(v: string) =>
                   v.length > 8 ? `${v.slice(0, 7)}…` : v
                 }
               />
-              <YAxis {...yAxisProps} domain={[0, 100]} />
+              <YAxis
+                {...yAxisProps}
+                label={yLabel("Avg score")}
+                domain={[0, 100]}
+              />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Bar {...ANIM} dataKey="value" radius={[6, 6, 0, 0]}>
                 {scoreBySource.map((_, i) => (

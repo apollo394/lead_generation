@@ -21,7 +21,7 @@ export function DiscoveryJobs() {
     <div className="@container min-w-0">
       <div className="grid min-w-0 items-start gap-3 @4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <section className="bento-tile @container min-w-0">
-          <div className="border-b-2 border-teal-700 bg-teal-50 px-4 py-4">
+          <div className="border-b-2 border-teal-700! bg-teal-50 px-4 py-4">
             <h2 className="text-2xl font-bold tracking-tight text-teal-900">
               Find new leads
             </h2>

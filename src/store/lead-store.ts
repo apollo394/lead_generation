@@ -7,7 +7,7 @@ import { mockLeads, statusFromSeed } from "@/mocks/leads";
 import { withActivity } from "@/lib/lead-utils";
 
 export const LEAD_STORE_KEY = "simpli-lead-gen-poc-v2";
-export const LEAD_STORE_VERSION = 3;
+export const LEAD_STORE_VERSION = 4;
 
 interface LeadStore {
   leads: Lead[];
@@ -52,7 +52,7 @@ function isLeadShape(value: unknown): value is Lead {
   );
 }
 
-export function migrateLeadState(persisted: unknown): { leads: Lead[] } {
+export function migrateLeadState(persisted: unknown, version = LEAD_STORE_VERSION): { leads: Lead[] } {
   try {
     const raw = (persisted as { leads?: unknown[] } | null)?.leads;
     if (!Array.isArray(raw) || raw.length === 0 || !raw.every(isLeadShape)) {
@@ -62,6 +62,11 @@ export function migrateLeadState(persisted: unknown): { leads: Lead[] } {
       ...lead,
       status: lead.status ?? statusFromSeed(lead.verification.status, lead.outreachStatus),
     }));
+    // v4 added demo qualified leads: bring in any seed lead the stored list does not have yet.
+    if (version < 4) {
+      const have = new Set(leads.map((l) => l.id));
+      return { leads: [...leads, ...mockLeads.filter((l) => !have.has(l.id))] };
+    }
     return { leads };
   } catch {
     return { leads: mockLeads };
@@ -209,7 +214,7 @@ export const useLeadStore = create<LeadStore>()(
       name: LEAD_STORE_KEY,
       version: LEAD_STORE_VERSION,
       partialize: (state) => ({ leads: state.leads }),
-      migrate: (persisted) => migrateLeadState(persisted),
+      migrate: (persisted, version) => migrateLeadState(persisted, version),
     }
   )
 );

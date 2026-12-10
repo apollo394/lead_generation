@@ -190,6 +190,12 @@ export function QualifiedTable({
 
   return (
     <div className="bento-tile min-w-0">
+      <div className="border-b-2 border-teal-700! bg-teal-50 px-4 py-4">
+        <h2 className="text-2xl font-bold tracking-tight text-teal-900">Qualified companies</h2>
+        <p className="mt-0.5 text-sm text-zinc-600">
+          Approved leads. Pick a company, then find and confirm the right person to contact.
+        </p>
+      </div>
       <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-4 py-3">
         <div className="relative min-w-[180px] flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-zinc-400" />

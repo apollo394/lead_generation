@@ -138,11 +138,11 @@ export function ContactPanel({ lead, inOutreach }: { lead: Lead; inOutreach: boo
 
   return (
     <div className="bento-tile flex min-w-0 flex-col">
-      <div className="border-b border-zinc-200 px-4 py-3">
+      <div className="border-b-2 border-teal-700! bg-teal-50 px-4 py-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="truncate text-base font-semibold text-zinc-900">{lead.company.name}</div>
-            <div className="truncate text-xs text-zinc-500">
+            <div className="truncate text-xl font-bold tracking-tight text-teal-900">{lead.company.name}</div>
+            <div className="truncate text-sm text-zinc-600">
               {lead.company.industry} · {[lead.company.location.city, lead.company.location.country].filter(Boolean).join(", ")}
             </div>
           </div>

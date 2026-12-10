@@ -430,6 +430,40 @@ export function buildLead(seed: Seed, index: number, idSuffix?: string): Lead {
   };
 }
 
+
+/** Compact seed factory for verified, not-yet-contacted leads (they populate Qualified Leads). */
+function verifiedSeed(
+  core: Pick<
+    Seed,
+    | "company" | "website" | "industry" | "niche" | "city" | "state" | "country" | "size"
+    | "employees" | "revenue" | "firstName" | "lastName" | "title" | "email"
+    | "sourceType" | "sourceName" | "score" | "daysAgo" | "overview" | "services" | "challenges"
+  > &
+    Partial<Seed>
+): Seed {
+  return {
+    description: core.overview,
+    locations: 3,
+    stage: "scaling",
+    tech: ["WordPress", "HubSpot", "Google Analytics"],
+    department: "Marketing",
+    role: "Budget owner",
+    verification: "verified",
+    outreach: "not_contacted",
+    audience: "Growth-minded buyers in the company's core market",
+    model: "Services and recurring revenue",
+    marketingOpp: "Website messaging and campaign creative do not reflect the scale of the business.",
+    growthSignal: "Recent hiring and a new location or product line announced.",
+    social: "Active on LinkedIn with regular company updates.",
+    buying: "Growth phase creates timing for sharper brand and demand creative.",
+    starters: [
+      "Reference the recent growth announcement",
+      "Ask how they present their story to new customers",
+    ],
+    ...core,
+  };
+}
+
 const seeds: Seed[] = [
   // Prioritized demo set — high-signal examples only (1–2 per status/source/score band)
   {
@@ -889,6 +923,54 @@ const seeds: Seed[] = [
       "Discuss localized case studies for American buyers",
     ],
   },
+  verifiedSeed({
+    company: "Lumen Dental Collective", website: "https://lumendental.example", industry: "Healthcare", niche: "Dental clinics",
+    city: "Seattle", state: "WA", country: "United States", size: "51-200", employees: 120, revenue: "$10M–$25M",
+    services: ["General dentistry", "Orthodontics", "Cosmetic"], challenges: ["Inconsistent clinic branding", "Low online booking"],
+    firstName: "Priya", lastName: "Nair", title: "CMO", email: "priya.nair@lumendental.example",
+    sourceType: "apollo", sourceName: "Apollo", score: 90, daysAgo: 9,
+    overview: "Regional dental group with eight clinics across the Pacific Northwest.",
+  }),
+  verifiedSeed({
+    company: "Meridian Hospitality Partners", website: "https://meridianhp.example", industry: "Hospitality", niche: "Resorts",
+    city: "Scottsdale", state: "AZ", country: "United States", size: "201-500", employees: 340, revenue: "$50M–$100M",
+    services: ["Resort management", "Events", "Spa"], challenges: ["Direct booking share low", "Fragmented property sites"],
+    firstName: "Daniel", lastName: "Ortiz", title: "VP Marketing", email: "daniel.ortiz@meridianhp.example",
+    sourceType: "hunter", sourceName: "Hunter", score: 87, daysAgo: 8,
+    overview: "Resort operator managing five desert and coastal properties.",
+  }),
+  verifiedSeed({
+    company: "Northwind Software Labs", website: "https://northwindlabs.example", industry: "Software / SaaS", niche: "DevOps tooling",
+    city: "Toronto", state: "ON", country: "Canada", size: "51-200", employees: 95, revenue: "$5M–$10M",
+    services: ["CI/CD platform", "Observability", "Developer docs"], challenges: ["Crowded category", "Weak homepage story"],
+    firstName: "Chloe", lastName: "Bennett", title: "Head of Marketing", email: "chloe.bennett@northwindlabs.example",
+    sourceType: "google_business", sourceName: "Google Business", score: 84, daysAgo: 7,
+    overview: "Developer-tools company building pipeline automation for mid-size engineering teams.",
+  }),
+  verifiedSeed({
+    company: "Atlas Design Studio", website: "https://atlasdesign.example", industry: "Design & Architecture", niche: "Commercial interiors",
+    city: "Chicago", state: "IL", country: "United States", size: "11-50", employees: 38, revenue: "$2M–$5M",
+    services: ["Interior design", "Space planning", "Project management"], challenges: ["Portfolio not showcased online", "Relies on referrals"],
+    firstName: "Marcus", lastName: "Reed", title: "Founder", email: "marcus.reed@atlasdesign.example",
+    sourceType: "public_directory", sourceName: "Public Directory", score: 79, daysAgo: 12, stage: "early_growth",
+    overview: "Boutique interiors studio delivering offices and retail spaces across the Midwest.",
+  }),
+  verifiedSeed({
+    company: "Evergreen Clean Energy", website: "https://evergreenclean.example", industry: "Clean Technology", niche: "Commercial solar",
+    city: "Denver", state: "CO", country: "United States", size: "51-200", employees: 160, revenue: "$25M–$50M",
+    services: ["Solar installation", "Battery storage", "Energy audits"], challenges: ["Complex offer education", "Long sales cycle"],
+    firstName: "Hannah", lastName: "Cole", title: "CEO", email: "hannah.cole@evergreenclean.example",
+    sourceType: "apollo", sourceName: "Apollo", score: 76, daysAgo: 10,
+    overview: "Commercial solar installer expanding into battery storage across the Mountain West.",
+  }),
+  verifiedSeed({
+    company: "Harborline Legal Group", website: "https://harborlinelegal.example", industry: "Legal Services", niche: "Corporate law",
+    city: "Boston", state: "MA", country: "United States", size: "51-200", employees: 70, revenue: "$10M–$25M",
+    services: ["Corporate", "IP", "Employment"], challenges: ["Dated website", "Thin thought-leadership content"],
+    firstName: "Olivia", lastName: "Grant", title: "Managing Partner", email: "olivia.grant@harborlinelegal.example",
+    sourceType: "hunter", sourceName: "Hunter", score: 72, daysAgo: 11, stage: "established",
+    overview: "Mid-size corporate law firm advising growth-stage companies.",
+  }),
 ];
 
 export const mockLeads: Lead[] = seeds

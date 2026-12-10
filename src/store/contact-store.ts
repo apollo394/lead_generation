@@ -6,9 +6,14 @@ import type { ContactCandidate, Lead } from "@/types";
 import { mockLeads } from "@/mocks/leads";
 import { isInOutreach } from "@/lib/lead-utils";
 import { uid } from "@/lib/utils";
-import { candidateFromLeadContact, isEligiblePrimary } from "@/services/contacts/contact-utils";
+import {
+  candidateFromLeadContact,
+  explainCandidate,
+  inferRole,
+  isEligiblePrimary,
+} from "@/services/contacts/contact-utils";
 
-export const CONTACT_STORE_VERSION = 1;
+export const CONTACT_STORE_VERSION = 2;
 
 interface ContactState {
   candidatesByLead: Record<string, ContactCandidate[]>;
@@ -30,6 +35,51 @@ interface ContactStore extends ContactState {
   ensurePrimaryForOutreach: (leads: Lead[], icpTitles: string[]) => void;
 }
 
+const EXTRA_CONTACTS = [
+  { name: "Samira Patel", title: "COO", department: "Operations" },
+  { name: "Tom Whitfield", title: "Head of Marketing", department: "Marketing" },
+  { name: "Elena Rossi", title: "Founder", department: "Leadership" },
+];
+
+/**
+ * Demo seed for Qualified Leads: verified leads waiting for a contact decision.
+ * Roughly a third have nothing yet, a third have a suggestion list and a confirmed
+ * primary (not yet sent to Outreach), the rest have candidates but no primary.
+ */
+function seedQualified(leads: Lead[]): ContactState {
+  const candidatesByLead: Record<string, ContactCandidate[]> = {};
+  const primaryByLead: Record<string, string> = {};
+  const icpTitles = ["CMO", "CEO", "Founder", "Marketing", "Brand"];
+  leads
+    .filter((l) => l.status === "verified")
+    .forEach((lead, k) => {
+      if (k % 3 === 0) return;
+      const main = candidateFromLeadContact(lead, lead.contact, icpTitles);
+      const list = [main];
+      if (k % 3 === 2) {
+        const x = EXTRA_CONTACTS[k % EXTRA_CONTACTS.length];
+        const domain = lead.contact.email?.split("@")[1] ?? "example.com";
+        const extra: ContactCandidate = {
+          id: `cc_extra_${lead.id}`,
+          leadId: lead.id,
+          name: x.name,
+          title: x.title,
+          role: inferRole(x.title),
+          department: x.department,
+          email: `${x.name.toLowerCase().replace(/[^a-z]+/g, ".")}@${domain}`,
+          emailState: "unverified",
+          source: main.source,
+          confidence: 68,
+          createdAt: lead.createdAt,
+        };
+        list.push({ ...extra, whyThisPerson: explainCandidate(extra, icpTitles) });
+      }
+      candidatesByLead[lead.id] = list;
+      if (k % 3 === 1) primaryByLead[lead.id] = main.id;
+    });
+  return { candidatesByLead, primaryByLead };
+}
+
 /** Seed: every lead already in outreach gets its original contact as the confirmed primary. */
 function seedState(leads: Lead[]): ContactState {
   const candidatesByLead: Record<string, ContactCandidate[]> = {};
@@ -46,7 +96,11 @@ function seedState(leads: Lead[]): ContactState {
     candidatesByLead[lead.id] = [c];
     primaryByLead[lead.id] = c.id;
   }
-  return { candidatesByLead, primaryByLead };
+  const q = seedQualified(leads);
+  return {
+    candidatesByLead: { ...candidatesByLead, ...q.candidatesByLead },
+    primaryByLead: { ...primaryByLead, ...q.primaryByLead },
+  };
 }
 
 export function migrateContactState(persisted: unknown): ContactState {
@@ -59,7 +113,14 @@ export function migrateContactState(persisted: unknown): ContactState {
       s.primaryByLead &&
       typeof s.primaryByLead === "object"
     ) {
-      return { candidatesByLead: s.candidatesByLead, primaryByLead: s.primaryByLead };
+      // v2: add demo contacts for the seeded qualified leads (never overwrite existing entries).
+      const q = seedQualified(mockLeads);
+      const candidatesByLead = { ...q.candidatesByLead, ...s.candidatesByLead };
+      const primaryByLead = { ...s.primaryByLead };
+      for (const id of Object.keys(q.primaryByLead)) {
+        if (!(id in s.candidatesByLead)) primaryByLead[id] = q.primaryByLead[id];
+      }
+      return { candidatesByLead, primaryByLead };
     }
   } catch {
     // fall through to reseed

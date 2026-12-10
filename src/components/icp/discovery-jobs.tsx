@@ -19,7 +19,7 @@ const fmt = (iso: string) =>
 export function DiscoveryJobs() {
   return (
     <div className="@container min-w-0">
-      <div className="grid min-w-0 items-start gap-3 @4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="grid min-w-0 gap-3">
         <section className="bento-tile @container min-w-0">
           <div className="border-b-2 border-teal-700! bg-teal-50 px-4 py-4">
             <h2 className="text-2xl font-bold tracking-tight text-teal-900">
@@ -56,14 +56,16 @@ function RunHistory() {
   const runs = useJobStore((s) => s.runs);
   return (
     <section className="bento-tile min-w-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-zinc-200 px-4 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-teal-700! bg-teal-50 px-4 py-3">
         <div>
-          <h2 className="text-base font-semibold text-zinc-900">Run history</h2>
-          <p className="text-sm text-zinc-500">
+          <h2 className="text-base font-bold tracking-tight text-teal-900">
+            Run history
+          </h2>
+          <p className="text-sm text-zinc-600">
             Manual and scheduled runs. The last 50 are kept.
           </p>
         </div>
-        <span className="text-xs text-zinc-400 tabular-nums">
+        <span className="text-xs font-medium text-teal-800 tabular-nums">
           {runs.length} runs
         </span>
       </div>

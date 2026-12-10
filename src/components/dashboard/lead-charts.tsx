@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import * as Popover from "@radix-ui/react-popover";
+import { Eye } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -42,8 +44,22 @@ const MONTHS = [
   "Nov",
   "Dec",
 ];
+/** Every animated series shares one duration and easing so bars, areas and the donut finish together. */
+const ANIM = {
+  isAnimationActive: true,
+  animationBegin: 0,
+  animationDuration: 2200,
+  animationEasing: "ease-out",
+} as const;
 const TOOLTIP_STYLE = { borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 };
 const AXIS_TICK = { fontSize: 12, fill: "#71717a" };
+
+/** Stable pseudo-random 2-9 per day, so mock history looks the same on every render. */
+function demoCount(key: string) {
+  let h = 0;
+  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+  return 2 + (h % 8);
+}
 
 /** Build a stable 14-day window from lead data (no wall-clock Date.now). */
 function buildDiscoverySeries(leads: Lead[]) {
@@ -63,7 +79,7 @@ function buildDiscoverySeries(leads: Lead[]) {
     const d = new Date(ms);
     const key = d.toISOString().slice(0, 10);
     const label = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
-    return { label, key, value: 0 };
+    return { label, key, value: 0, demo: 0 };
   });
 }
 
@@ -153,6 +169,47 @@ interface SliceLabelProps {
 }
 
 const RAD = Math.PI / 180;
+const LABEL_GAP = 17;
+
+/**
+ * Work out each label's y so neighbouring labels never sit on top of each other:
+ * labels on each side are sorted top to bottom and pushed apart by LABEL_GAP.
+ */
+function layoutLabelYs(
+  values: number[],
+  cy: number,
+  outerRadius: number,
+  startAngle = 0,
+) {
+  const total = values.reduce((a, b) => a + b, 0) || 1;
+  let cum = 0;
+  const items = values.map((v, i) => {
+    const mid = startAngle + (360 * (cum + v / 2)) / total;
+    cum += v;
+    const cos = Math.cos(-mid * RAD);
+    const y = cy + (outerRadius + 14) * Math.sin(-mid * RAD);
+    return { i, y, right: cos >= 0 };
+  });
+  const out: number[] = [];
+  for (const side of [true, false]) {
+    const group = items
+      .filter((it) => it.right === side)
+      .sort((x, y) => x.y - y.y);
+    for (let k = 1; k < group.length; k++) {
+      group[k].y = Math.max(group[k].y, group[k - 1].y + LABEL_GAP);
+    }
+    // Keep the lowest label inside the card, pushing the stack back up if needed.
+    const limit = cy + outerRadius + 26;
+    if (group.length && group[group.length - 1].y > limit) {
+      group[group.length - 1].y = limit;
+      for (let k = group.length - 2; k >= 0; k--) {
+        group[k].y = Math.min(group[k].y, group[k + 1].y - LABEL_GAP);
+      }
+    }
+    for (const g of group) out[g.i] = g.y;
+  }
+  return out;
+}
 
 /**
  * Leader-line label for the donut: a dot on the slice edge, an elbow line in the slice colour,
@@ -166,30 +223,29 @@ function SliceLabel({
   index,
   name,
   value,
-}: SliceLabelProps) {
+  labelY,
+}: SliceLabelProps & { labelY: number }) {
   const color = COLORS[index % COLORS.length];
   const cos = Math.cos(-midAngle * RAD);
   const sin = Math.sin(-midAngle * RAD);
   const sx = cx + outerRadius * cos;
   const sy = cy + outerRadius * sin;
-  const elbow = outerRadius + (index % 2 === 0 ? 12 : 26);
-  const mx = cx + elbow * cos;
-  const my = cy + elbow * sin;
+  const mx = cx + (outerRadius + 14) * cos;
   const right = cos >= 0;
-  const ex = mx + (right ? 14 : -14);
-  const text = name.length > 15 ? `${name.slice(0, 14)}…` : name;
+  const ex = mx + (right ? 18 : -18);
+  const text = name.length > 20 ? `${name.slice(0, 19)}…` : name;
   return (
     <g>
       <circle cx={sx} cy={sy} r={2.5} fill={color} />
       <polyline
-        points={`${sx},${sy} ${mx},${my} ${ex},${my}`}
+        points={`${sx},${sy} ${mx},${labelY} ${ex},${labelY}`}
         fill="none"
         stroke={color}
         strokeWidth={1.25}
       />
       <text
         x={ex + (right ? 5 : -5)}
-        y={my}
+        y={labelY}
         dy={4}
         textAnchor={right ? "start" : "end"}
         fontSize={12}
@@ -255,6 +311,10 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
       const point = discoveryByDay.find((p) => p.key === day);
       if (point) point.value += 1;
     }
+    // POC: only a few real runs exist, so quiet days get lighter "demo history" bars.
+    for (const point of discoveryByDay) {
+      if (point.value === 0) point.demo = demoCount(point.key);
+    }
 
     const top = (m: Map<string, number>, n: number) =>
       Array.from(m.entries())
@@ -309,6 +369,9 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
     Math.floor((industryLabelWidth - 16) / 6.4),
   );
 
+  // Donut labels wait for the sweep animation to finish so their leader lines land on the final slice positions.
+  const [donutDone, setDonutDone] = useState(false);
+
   const gridProps = (
     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
   );
@@ -325,7 +388,10 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
     // Eight charts: 4 across x 2 rows on wide screens (rows share the free height), 2 across otherwise.
     <div className="@container flex min-w-0 flex-1 flex-col">
       <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 @2xl:grid-cols-2 @2xl:auto-rows-[minmax(280px,1fr)] @[94rem]:grid-cols-4">
-        <ChartCard title="Discovery over time" subtitle="Last 14 days">
+        <ChartCard
+          title="Discovery over time"
+          subtitle="Last 14 days · light bars are demo history"
+        >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={discoveryByDay}>
               {gridProps}
@@ -339,7 +405,21 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
               />
               <YAxis {...yAxisProps} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="value" fill="#0f766e" radius={[4, 4, 0, 0]} />
+              <Bar
+                {...ANIM}
+                name="Discovered"
+                dataKey="value"
+                stackId="d"
+                fill="#0f766e"
+              />
+              <Bar
+                {...ANIM}
+                name="Earlier runs (demo)"
+                dataKey="demo"
+                stackId="d"
+                fill="#99d5cf"
+                radius={[4, 4, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -348,6 +428,7 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
           <ResponsiveContainer width="100%" height="100%">
             <PieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
               <Pie
+                {...ANIM}
                 data={bySource}
                 dataKey="value"
                 nameKey="name"
@@ -355,9 +436,17 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
                 outerRadius="68%"
                 paddingAngle={2}
                 labelLine={false}
-                label={(p) => (
-                  <SliceLabel {...(p as unknown as SliceLabelProps)} />
-                )}
+                onAnimationEnd={() => setDonutDone(true)}
+                label={(p) => {
+                  if (!donutDone) return <g />;
+                  const lp = p as unknown as SliceLabelProps;
+                  const ys = layoutLabelYs(
+                    bySource.map((d) => d.value),
+                    lp.cy,
+                    lp.outerRadius,
+                  );
+                  return <SliceLabel {...lp} labelY={ys[lp.index] ?? lp.cy} />;
+                }}
               >
                 {bySource.map((_, i) => (
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
@@ -380,7 +469,12 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
               />
               <YAxis {...yAxisProps} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="value" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
+              <Bar
+                {...ANIM}
+                dataKey="value"
+                fill="#1d4ed8"
+                radius={[4, 4, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -409,7 +503,12 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
                   tickLine={false}
                 />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Bar dataKey="value" fill="#0f766e" radius={[0, 4, 4, 0]} />
+                <Bar
+                  {...ANIM}
+                  dataKey="value"
+                  fill="#0f766e"
+                  radius={[0, 4, 4, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -441,7 +540,7 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
                 tickLine={false}
               />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={22}>
+              <Bar {...ANIM} dataKey="value" radius={[0, 6, 6, 0]} barSize={22}>
                 {stages.map((s) => (
                   <Cell key={s.name} fill={s.color} />
                 ))}
@@ -476,6 +575,7 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
               <YAxis {...yAxisProps} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Area
+                {...ANIM}
                 type="monotone"
                 dataKey="value"
                 stroke="#7c3aed"
@@ -511,6 +611,7 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
               />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Bar
+                {...ANIM}
                 dataKey="value"
                 fill="#0891b2"
                 radius={[0, 6, 6, 0]}
@@ -546,7 +647,7 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
               />
               <YAxis {...yAxisProps} domain={[0, 100]} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+              <Bar {...ANIM} dataKey="value" radius={[6, 6, 0, 0]}>
                 {scoreBySource.map((_, i) => (
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
                 ))}
@@ -565,6 +666,41 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
   );
 }
 
+const INFO: Record<string, { what: string; read: string }> = {
+  "Discovery over time": {
+    what: "How many new leads your discovery runs and imports added each day over the last 14 days.",
+    read: "Taller bar = busier day. Dark bars are real leads from this workspace; lighter bars are demo history that fills quiet days in this POC.",
+  },
+  "Leads by source": {
+    what: "Which provider or import each lead came from (Apollo, Hunter, CSV upload and so on).",
+    read: "Each coloured slice is one source. The thin line of the same colour leads to its name and lead count; a bigger slice means more leads.",
+  },
+  "Qualification mix": {
+    what: "How well your leads match the active ICP, grouped into High, Good, Review and Low match.",
+    read: "Lots of High and Good means discovery is targeting well. A tall Low bar suggests the ICP filters need tightening.",
+  },
+  "Top industries": {
+    what: "The industries that appear most often in your current pipeline.",
+    read: "Longer bar = more leads in that industry. Hover a bar for the exact count; long names are shortened here and shown in full on hover.",
+  },
+  "Pipeline stages": {
+    what: "Where every lead currently sits in the five-step workflow, from verification to outreach.",
+    read: "Each bar is one stage and the number at its end is the lead count. Leads only move forward after a person approves them.",
+  },
+  "Company size": {
+    what: "How many leads fall into each company-size band (by employee count).",
+    read: "The peak shows your most common company size. A shape leaning left means mostly small businesses; leaning right means larger companies.",
+  },
+  "Leads by country": {
+    what: "The countries your leads are located in, top six.",
+    read: "Longer bar = more leads in that country. Use it to spot regional focus or gaps.",
+  },
+  "Match score by source": {
+    what: "The average ICP match score (0-100) of leads from each source.",
+    read: "Taller bar = that source delivers better-fitting leads on average, so it is a good place to invest more discovery.",
+  },
+};
+
 function ChartCard({
   title,
   subtitle,
@@ -574,18 +710,53 @@ function ChartCard({
   subtitle: string;
   children: React.ReactNode;
 }) {
+  const info = INFO[title];
   return (
     <div className="bento-tile flex min-h-[280px] min-w-0 flex-col p-5">
-      <div className="mb-3 min-w-0 shrink-0">
-        <div
-          className="truncate text-base font-semibold text-zinc-900"
-          title={title}
-        >
-          {title}
+      <div className="mb-3 flex min-w-0 shrink-0 items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div
+            className="truncate text-base font-semibold text-zinc-900"
+            title={title}
+          >
+            {title}
+          </div>
+          <div className="truncate text-sm text-zinc-500" title={subtitle}>
+            {subtitle}
+          </div>
         </div>
-        <div className="truncate text-sm text-zinc-500" title={subtitle}>
-          {subtitle}
-        </div>
+        {info && (
+          <Popover.Root>
+            <Popover.Trigger asChild>
+              <button
+                type="button"
+                aria-label={`What does "${title}" show?`}
+                title="What does this graph mean?"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 transition-colors hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 data-[state=open]:border-teal-400 data-[state=open]:bg-teal-50 data-[state=open]:text-teal-700"
+              >
+                <Eye className="h-4 w-4" />
+              </button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content
+                align="end"
+                sideOffset={8}
+                collisionPadding={12}
+                className="z-50 w-72 rounded-xl border border-zinc-200 bg-white p-4 text-sm shadow-lg outline-none"
+              >
+                <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-700">
+                  What it shows
+                </div>
+                <p className="leading-snug text-zinc-700">{info.what}</p>
+                <div className="mb-1 mt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-700">
+                  How to read it
+                </div>
+                <p className="leading-snug text-zinc-700">{info.read}</p>
+                <Popover.Arrow className="fill-white stroke-zinc-200" />
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+        )}
       </div>
       <div className="min-h-0 flex-1">{children}</div>
     </div>

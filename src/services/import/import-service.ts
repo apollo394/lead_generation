@@ -1,6 +1,7 @@
 import { buildLead, type Seed } from "@/mocks/leads";
 import { domainOf, restamp } from "@/services/discovery/discovery-service";
 import { parseCsv } from "@/services/import/csv";
+import { withActivity } from "@/lib/lead-utils";
 import { uid } from "@/lib/utils";
 import type { CompanySize, ImportBatch, Lead } from "@/types";
 
@@ -25,17 +26,80 @@ export interface ImportField {
 }
 
 export const IMPORT_FIELDS: ImportField[] = [
-  { id: "company_name", label: "Company name", required: true, aliases: ["company", "companyname", "organization", "organisation", "account", "business", "name"] },
-  { id: "website", label: "Website", aliases: ["website", "url", "domain", "site", "companywebsite", "web"] },
-  { id: "industry", label: "Industry", aliases: ["industry", "sector", "vertical", "category"] },
-  { id: "country", label: "Country", aliases: ["country", "nation", "countryregion"] },
+  {
+    id: "company_name",
+    label: "Company name",
+    required: true,
+    aliases: [
+      "company",
+      "companyname",
+      "organization",
+      "organisation",
+      "account",
+      "business",
+      "name",
+    ],
+  },
+  {
+    id: "website",
+    label: "Website",
+    aliases: ["website", "url", "domain", "site", "companywebsite", "web"],
+  },
+  {
+    id: "industry",
+    label: "Industry",
+    aliases: ["industry", "sector", "vertical", "category"],
+  },
+  {
+    id: "country",
+    label: "Country",
+    aliases: ["country", "nation", "countryregion"],
+  },
   { id: "city", label: "City", aliases: ["city", "town", "location", "hq"] },
-  { id: "employees", label: "Employees", aliases: ["employees", "employeecount", "headcount", "size", "companysize", "staff"] },
-  { id: "contact_name", label: "Contact name", aliases: ["contact", "contactname", "fullname", "person", "leadname", "owner"] },
-  { id: "job_title", label: "Job title", aliases: ["jobtitle", "title", "role", "position"] },
-  { id: "email", label: "Email", aliases: ["email", "emailaddress", "mail", "workemail"] },
-  { id: "linkedin_url", label: "LinkedIn URL", aliases: ["linkedin", "linkedinurl", "linkedinprofile", "profile"] },
-  { id: "phone", label: "Phone", aliases: ["phone", "phonenumber", "mobile", "tel", "telephone"] },
+  {
+    id: "employees",
+    label: "Employees",
+    aliases: [
+      "employees",
+      "employeecount",
+      "headcount",
+      "size",
+      "companysize",
+      "staff",
+    ],
+  },
+  {
+    id: "contact_name",
+    label: "Contact name",
+    aliases: [
+      "contact",
+      "contactname",
+      "fullname",
+      "person",
+      "leadname",
+      "owner",
+    ],
+  },
+  {
+    id: "job_title",
+    label: "Job title",
+    aliases: ["jobtitle", "title", "role", "position"],
+  },
+  {
+    id: "email",
+    label: "Email",
+    aliases: ["email", "emailaddress", "mail", "workemail"],
+  },
+  {
+    id: "linkedin_url",
+    label: "LinkedIn URL",
+    aliases: ["linkedin", "linkedinurl", "linkedinprofile", "profile"],
+  },
+  {
+    id: "phone",
+    label: "Phone",
+    aliases: ["phone", "phonenumber", "mobile", "tel", "telephone"],
+  },
 ];
 
 /** Column index per field; -1 = not mapped. */
@@ -69,6 +133,11 @@ export interface CommitOptions {
   filename: string;
   /** Skip rows flagged as duplicates (default true). Invalid rows are always skipped. */
   skipDuplicates?: boolean;
+  /**
+   * "pending" (default): leads wait in Lead Verification.
+   * "qualified": the uploader states these leads are already verified, so they land in Qualified Leads.
+   */
+  mode?: "pending" | "qualified";
 }
 
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
@@ -77,7 +146,9 @@ const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function autoMapColumns(headers: string[]): ColumnMapping {
-  const mapping = Object.fromEntries(IMPORT_FIELDS.map((f) => [f.id, -1])) as ColumnMapping;
+  const mapping = Object.fromEntries(
+    IMPORT_FIELDS.map((f) => [f.id, -1]),
+  ) as ColumnMapping;
   const used = new Set<number>();
   const normalized = headers.map(normalize);
 
@@ -121,13 +192,22 @@ export const ImportService = {
   async parse(file: File): Promise<ParsedFile> {
     const name = file.name;
     if (/\.xlsx?$/i.test(name)) {
-      throw new Error("Excel files are not supported in this POC. Export your sheet as CSV and upload again.");
+      throw new Error(
+        "Excel files are not supported in this POC. Export your sheet as CSV and upload again.",
+      );
     }
-    if (!/\.(csv|txt)$/i.test(name) && file.type && !file.type.includes("csv") && !file.type.includes("text")) {
+    if (
+      !/\.(csv|txt)$/i.test(name) &&
+      file.type &&
+      !file.type.includes("csv") &&
+      !file.type.includes("text")
+    ) {
       throw new Error("Please choose a .csv file.");
     }
     if (file.size > MAX_IMPORT_BYTES) {
-      throw new Error("That file is larger than 2 MB. Split it into smaller CSV files.");
+      throw new Error(
+        "That file is larger than 2 MB. Split it into smaller CSV files.",
+      );
     }
     const text = await file.text();
     const all = parseCsv(text);
@@ -140,11 +220,21 @@ export const ImportService = {
   },
 
   /** Validates mapped rows: required fields, email format, duplicates (in file + existing leads). */
-  validate(parsed: ParsedFile, mapping: ColumnMapping, existing: Lead[]): ValidationSummary {
-    const seenNames = new Set(existing.map((l) => l.company.name.trim().toLowerCase()));
-    const seenDomains = new Set(existing.map((l) => domainOf(l.company.website)).filter(Boolean));
+  validate(
+    parsed: ParsedFile,
+    mapping: ColumnMapping,
+    existing: Lead[],
+  ): ValidationSummary {
+    const seenNames = new Set(
+      existing.map((l) => l.company.name.trim().toLowerCase()),
+    );
+    const seenDomains = new Set(
+      existing.map((l) => domainOf(l.company.website)).filter(Boolean),
+    );
     const seenEmails = new Set(
-      existing.map((l) => l.contact.email?.toLowerCase()).filter((e): e is string => Boolean(e))
+      existing
+        .map((l) => l.contact.email?.toLowerCase())
+        .filter((e): e is string => Boolean(e)),
     );
 
     const rows: ValidatedRow[] = parsed.rows.map((cells, i) => {
@@ -152,7 +242,7 @@ export const ImportService = {
         IMPORT_FIELDS.map((f) => {
           const idx = mapping[f.id];
           return [f.id, idx >= 0 ? (cells[idx] ?? "").trim() : ""];
-        })
+        }),
       ) as Record<ImportFieldId, string>;
 
       const errors: string[] = [];
@@ -160,12 +250,16 @@ export const ImportService = {
       let duplicate: string | null = null;
 
       if (!values.company_name) errors.push("Company name is required");
-      if (values.email && !EMAIL_RE.test(values.email)) errors.push("Invalid email address");
-      if (values.website && !/^(https?:\/\/)?[^\s/]+\.[^\s/]{2,}/i.test(values.website)) {
+      if (values.email && !EMAIL_RE.test(values.email))
+        errors.push("Invalid email address");
+      if (
+        values.website &&
+        !/^(https?:\/\/)?[^\s/]+\.[^\s/]{2,}/i.test(values.website)
+      ) {
         warnings.push("Website looks invalid");
       }
       if (!values.email && !values.linkedin_url) {
-        warnings.push("No email or LinkedIn — find contacts after verification");
+        warnings.push("No email or LinkedIn — you will need to find a contact");
       }
 
       if (errors.length === 0) {
@@ -173,8 +267,10 @@ export const ImportService = {
         const domain = domainOf(values.website);
         const email = values.email.toLowerCase();
         if (seenNames.has(name)) duplicate = "Company already exists";
-        else if (domain && seenDomains.has(domain)) duplicate = "Website already exists";
-        else if (email && seenEmails.has(email)) duplicate = "Email already exists";
+        else if (domain && seenDomains.has(domain))
+          duplicate = "Website already exists";
+        else if (email && seenEmails.has(email))
+          duplicate = "Email already exists";
         // Register this row so later rows in the same file count as duplicates of it.
         seenNames.add(name);
         if (domain) seenDomains.add(domain);
@@ -182,7 +278,13 @@ export const ImportService = {
       }
 
       const status: RowStatus =
-        errors.length > 0 ? "invalid" : duplicate ? "duplicate" : warnings.length > 0 ? "warning" : "valid";
+        errors.length > 0
+          ? "invalid"
+          : duplicate
+            ? "duplicate"
+            : warnings.length > 0
+              ? "warning"
+              : "valid";
       return {
         rowNumber: i + 2, // +1 for header, +1 for 1-based
         values,
@@ -201,21 +303,27 @@ export const ImportService = {
     };
   },
 
-  /** Builds `pending_verification` leads (never approved, never contacted) plus an import batch record. */
+  /** Builds leads (`pending_verification` by default, `verified` only for an explicit qualified upload; never contacted) plus an import batch record. */
   async commit(
     summary: ValidationSummary,
-    options: CommitOptions
+    options: CommitOptions,
   ): Promise<{ leads: Lead[]; batch: ImportBatch }> {
-    const { filename, skipDuplicates = true } = options;
+    const { filename, skipDuplicates = true, mode = "pending" } = options;
+    const qualified = mode === "qualified";
     const batchId = uid("batch");
     const nowIso = new Date().toISOString();
     const importable = summary.rows.filter(
-      (r) => r.status === "valid" || r.status === "warning" || (!skipDuplicates && r.status === "duplicate")
+      (r) =>
+        r.status === "valid" ||
+        r.status === "warning" ||
+        (!skipDuplicates && r.status === "duplicate"),
     );
 
     const leads = importable.map((row, i) => {
       const v = row.values;
-      const [firstName = "", ...rest] = v.contact_name.split(/\s+/).filter(Boolean);
+      const [firstName = "", ...rest] = v.contact_name
+        .split(/\s+/)
+        .filter(Boolean);
       const lastName = rest.join(" ");
       const employees = parseEmployees(v.employees);
       const website = v.website
@@ -224,10 +332,19 @@ export const ImportService = {
           : `https://${v.website}`
         : "";
       // Deterministic per-name jitter so imported rows are not all scored identically.
-      const jitter = [...v.company_name].reduce((n, ch) => (n + ch.charCodeAt(0)) % 9, 0);
+      const jitter = [...v.company_name].reduce(
+        (n, ch) => (n + ch.charCodeAt(0)) % 9,
+        0,
+      );
       const score = Math.min(
         92,
-        48 + (website ? 10 : 0) + (v.email ? 12 : 0) + (v.industry ? 6 : 0) + (v.job_title ? 6 : 0) + (employees ? 4 : 0) + jitter
+        48 +
+          (website ? 10 : 0) +
+          (v.email ? 12 : 0) +
+          (v.industry ? 6 : 0) +
+          (v.job_title ? 6 : 0) +
+          (employees ? 4 : 0) +
+          jitter,
       );
       const seed: Seed = {
         company: v.company_name,
@@ -261,7 +378,8 @@ export const ImportService = {
         overview: `${v.company_name} was imported from ${filename}. No enrichment has been run yet.`,
         audience: "Not yet researched",
         model: "Not yet researched",
-        marketingOpp: "Run manual verification to assess marketing opportunity.",
+        marketingOpp:
+          "Run manual verification to assess marketing opportunity.",
         growthSignal: "No signals collected for imported rows.",
         social: "No public activity reviewed yet.",
         buying: "Not assessed.",
@@ -271,11 +389,13 @@ export const ImportService = {
       const built = buildLead(seed, i, suffix);
       const hasName = Boolean(v.contact_name);
       const lead = restamp(built, nowIso, `Imported from ${filename}`);
-      return {
+      const base = {
         ...lead,
-        status: "pending_verification" as const,
+        status: qualified
+          ? ("verified" as const)
+          : ("pending_verification" as const),
         importBatchId: batchId,
-        tags: ["csv_upload"],
+        tags: qualified ? ["csv_upload", "pre_verified"] : ["csv_upload"],
         contact: {
           ...lead.contact,
           firstName: hasName ? firstName : "",
@@ -293,6 +413,27 @@ export const ImportService = {
           employeeCount: employees,
         },
       } satisfies Lead;
+      if (!qualified) return base;
+      // The uploader confirms these were verified elsewhere; keep an audit trail of that decision.
+      const approved: Lead = {
+        ...base,
+        verification: {
+          ...base.verification,
+          status: "verified",
+          checklist: base.verification.checklist.map((c) => ({
+            ...c,
+            checked: true,
+          })),
+          notes: `Uploaded as already verified from ${filename}.`,
+          reviewedAt: nowIso,
+          reviewedBy: "Alex Rivera (pre-verified upload)",
+        },
+      };
+      return withActivity(
+        approved,
+        "verified",
+        `Imported as pre-verified from ${filename}`,
+      );
     });
 
     await delay(400);

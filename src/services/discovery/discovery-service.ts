@@ -191,7 +191,7 @@ export function domainOf(url?: string): string {
     .split(/[/?#]/)[0];
 }
 
-function restamp(lead: Lead, iso: string, note: string): Lead {
+export function restamp(lead: Lead, iso: string, note: string): Lead {
   return {
     ...lead,
     createdAt: iso,

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -32,6 +31,7 @@ import {
 import { rejectionReasons } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { useLeadStore } from "@/store/lead-store";
+import { useToastStore } from "@/store/toast-store";
 import type { Lead } from "@/types";
 
 export function VerificationActions({
@@ -49,7 +49,7 @@ export function VerificationActions({
   hasNext: boolean;
   layout?: "sidebar" | "stacked";
 }) {
-  const router = useRouter();
+  const pushToast = useToastStore((s) => s.push);
   const startReview = useLeadStore((s) => s.startReview);
   const updateChecklist = useLeadStore((s) => s.updateChecklist);
   const updateNotes = useLeadStore((s) => s.updateNotes);
@@ -72,23 +72,6 @@ export function VerificationActions({
     jobTitle: lead.contact.jobTitle,
     email: lead.contact.email || "",
   });
-
-  useEffect(() => {
-    setNotes(lead.verification.notes);
-    setEditForm({
-      companyDescription: lead.company.description,
-      website: lead.company.website || "",
-      jobTitle: lead.contact.jobTitle,
-      email: lead.contact.email || "",
-    });
-    setHighlightRequired(false);
-  }, [lead]);
-
-  useEffect(() => {
-    if (lead.verification.status === "pending_verification") {
-      startReview(lead.id);
-    }
-  }, [lead.id, lead.verification.status, startReview]);
 
   useEffect(() => {
     if (!highlightRequired) return;
@@ -222,7 +205,11 @@ export function VerificationActions({
                   >
                     <Checkbox
                       checked={item.checked}
-                      onCheckedChange={(v) => updateChecklist(lead.id, item.id, !!v)}
+                      onCheckedChange={(v) => {
+                        // Review starts when a human first works the checklist, not when a lead is merely viewed.
+                        if (lead.verification.status === "pending_verification") startReview(lead.id);
+                        updateChecklist(lead.id, item.id, !!v);
+                      }}
                       className="mt-0.5"
                     />
                     <span>
@@ -322,7 +309,12 @@ export function VerificationActions({
               variant="success"
               onClick={() => {
                 approveLead(lead.id);
-                router.push("/outreach");
+                pushToast({
+                  title: `${lead.company.name} approved`,
+                  description: "Moved to Qualified Leads. Next: find and choose a primary contact.",
+                  href: `/qualified?lead=${lead.id}`,
+                  hrefLabel: "Open in Qualified Leads",
+                });
               }}
               disabled={requiredUnchecked.length > 0}
             >

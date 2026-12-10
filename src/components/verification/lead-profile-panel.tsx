@@ -45,7 +45,7 @@ export function LeadProfilePanel({ lead }: { lead: Lead }) {
 
   const contactFacts: { label: string; value: string }[] = [
     { label: "Name", value: contact.fullName },
-    { label: "Title", value: contact.jobTitle },
+    { label: "Title", value: contact.jobTitle || "—" },
     { label: "Department", value: contact.department || "—" },
     { label: "Role", value: contact.decisionMakerRole || "—" },
     { label: "Email", value: contact.email || "Not available" },

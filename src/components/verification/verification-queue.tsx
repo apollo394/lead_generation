@@ -5,8 +5,9 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { QualificationBadge, ScorePill, VerificationBadge } from "@/components/shared/status-badge";
+import { sourceTypeLabels } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-import type { Lead } from "@/types";
+import type { Lead, LeadSourceType } from "@/types";
 
 export function VerificationQueue({
   leads,
@@ -16,7 +17,13 @@ export function VerificationQueue({
   onQueryChange,
   statusFilter,
   onStatusFilterChange,
+  sourceFilter,
+  onSourceFilterChange,
+  sources,
 }: {
+  sourceFilter: string;
+  onSourceFilterChange: (v: string) => void;
+  sources: LeadSourceType[];
   leads: Lead[];
   selectedId?: string;
   onSelect: (id: string) => void;
@@ -58,12 +65,21 @@ export function VerificationQueue({
           className="w-full"
           options={[
             { value: "queue", label: "Needs attention" },
-            { value: "all", label: "All leads" },
             { value: "pending_verification", label: "Pending" },
-            { value: "in_review", label: "Manual verification" },
-            { value: "needs_more_information", label: "Needs info" },
-            { value: "verified", label: "Verified" },
+            { value: "in_review", label: "In review" },
+            { value: "needs_more_information", label: "Needs more info" },
             { value: "rejected", label: "Rejected" },
+            { value: "all", label: "All" },
+          ]}
+        />
+        <SelectMenu
+          value={sourceFilter}
+          onChange={onSourceFilterChange}
+          size="sm"
+          className="mt-2 w-full"
+          options={[
+            { value: "all", label: "All sources" },
+            ...sources.map((s) => ({ value: s, label: sourceTypeLabels[s] })),
           ]}
         />
       </div>
@@ -97,7 +113,11 @@ export function VerificationQueue({
                           {lead.contact.fullName}
                         </div>
                         <div className="mt-1 break-words text-[11px] text-zinc-400">
-                          {lead.company.location.city}, {lead.company.location.country}
+                          {[lead.company.location.city, lead.company.location.country]
+                            .filter(Boolean)
+                            .join(", ")}
+                          {" · "}
+                          {sourceTypeLabels[lead.source.type]}
                         </div>
                       </div>
                       <ScorePill score={lead.qualification.score} />

@@ -18,34 +18,36 @@ const fmt = (iso: string) =>
 /** "Get ICP profiles": run a discovery job on demand or on a simulated schedule. */
 export function DiscoveryJobs() {
   return (
-    <div className="space-y-3">
-      <section className="bento-tile @container min-w-0">
-        <div className="border-b-2 border-teal-700 bg-teal-50 px-4 py-4">
-          <h2 className="text-2xl font-bold tracking-tight text-teal-900">
-            Find new leads
-          </h2>
-          <p className="mt-0.5 text-sm text-zinc-600">
-            Choose who to look for and where to look. New leads always wait for
-            your review before anything happens.
-          </p>
-        </div>
-        <div className="p-4">
-          <Tabs defaultValue="manual">
-            <TabsList>
-              <TabsTrigger value="manual">Manual job</TabsTrigger>
-              <TabsTrigger value="cron">Cron job</TabsTrigger>
-            </TabsList>
-            <TabsContent value="manual" className="mt-4">
-              <ManualJobPanel />
-            </TabsContent>
-            <TabsContent value="cron" className="mt-4">
-              <CronPanel />
-            </TabsContent>
-          </Tabs>
-        </div>
-      </section>
+    <div className="@container min-w-0">
+      <div className="grid min-w-0 items-start gap-3 @4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <section className="bento-tile @container min-w-0">
+          <div className="border-b-2 border-teal-700 bg-teal-50 px-4 py-4">
+            <h2 className="text-2xl font-bold tracking-tight text-teal-900">
+              Find new leads
+            </h2>
+            <p className="mt-0.5 text-sm text-zinc-600">
+              Choose who to look for and where to look. New leads always wait
+              for your review before anything happens.
+            </p>
+          </div>
+          <div className="p-4">
+            <Tabs defaultValue="manual">
+              <TabsList>
+                <TabsTrigger value="manual">Manual job</TabsTrigger>
+                <TabsTrigger value="cron">Cron job</TabsTrigger>
+              </TabsList>
+              <TabsContent value="manual" className="mt-4">
+                <ManualJobPanel />
+              </TabsContent>
+              <TabsContent value="cron" className="mt-4">
+                <CronPanel />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </section>
 
-      <RunHistory />
+        <RunHistory />
+      </div>
     </div>
   );
 }
@@ -65,16 +67,17 @@ function RunHistory() {
           {runs.length} runs
         </span>
       </div>
-      <div className="scrollbar-thin max-h-[340px] overflow-auto">
-        <table className="w-full min-w-[760px] text-left text-sm">
+      <div className="scrollbar-thin max-h-[520px] overflow-auto">
+        <table className="w-full min-w-[520px] text-left text-sm">
           <thead className="sticky top-0 z-10 border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
             <tr>
               <th className="px-3 py-2.5 font-medium">Type</th>
-              <th className="px-3 py-2.5 font-medium">ICP</th>
-              <th className="px-3 py-2.5 font-medium">Providers</th>
+              <th className="px-3 py-2.5 font-medium">ICP / Sources</th>
               <th className="px-3 py-2.5 font-medium">Started</th>
               <th className="px-3 py-2.5 text-right font-medium">Found</th>
-              <th className="px-3 py-2.5 text-right font-medium">Already had</th>
+              <th className="px-3 py-2.5 text-right font-medium">
+                Already had
+              </th>
               <th className="px-3 py-2.5 text-right font-medium">Added</th>
               <th className="px-3 py-2.5 font-medium">Status</th>
             </tr>
@@ -83,7 +86,7 @@ function RunHistory() {
             {runs.length === 0 ? (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={7}
                   className="px-4 py-8 text-center text-sm text-zinc-500"
                 >
                   No runs yet. Run a manual job or a schedule to see results
@@ -120,10 +123,8 @@ function RunHistory() {
                     <div className="truncate" title={r.icpName}>
                       {r.icpName}
                     </div>
-                  </td>
-                  <td className="max-w-[200px] px-3 py-2.5 text-zinc-600">
                     <div
-                      className="truncate"
+                      className="truncate text-xs text-zinc-400"
                       title={r.providers.map(providerLabel).join(", ")}
                     >
                       {r.providers.map(providerLabel).join(", ")}

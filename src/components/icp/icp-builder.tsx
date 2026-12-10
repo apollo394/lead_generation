@@ -84,12 +84,12 @@ export function IcpBuilder() {
 
   return (
     <div className="bento-tile @container min-w-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-teal-700 bg-teal-50 px-4 py-4">
         <div className="min-w-0 flex-[1_1_16rem]">
-          <h2 className="text-base font-semibold text-zinc-900">
+          <h2 className="text-2xl font-bold tracking-tight text-teal-900">
             ICP filter builder
           </h2>
-          <p className="text-sm text-zinc-500">
+          <p className="mt-0.5 text-sm text-zinc-600">
             Define who is worth discovering. Quality over volume.
           </p>
         </div>

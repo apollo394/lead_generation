@@ -1,4 +1,19 @@
-import type { Contact, ContactCandidate, ContactRole, ContactSource, Lead } from "@/types";
+import type {
+  Contact,
+  ContactCandidate,
+  ContactRole,
+  ContactSource,
+  IcpProfile,
+  Lead,
+} from "@/types";
+
+/** Job titles the ICP is targeting (selected options of the job-title filter). */
+export function icpJobTitles(profile: IcpProfile | undefined): string[] {
+  return (profile?.sections ?? [])
+    .flatMap((s) => s.filters)
+    .filter((f) => f.catalogKey === "job_title" && Array.isArray(f.selected))
+    .flatMap((f) => f.selected as string[]);
+}
 
 /** ICP title priority for outreach: CEO, COO, Founder, CMO, then everyone else. */
 export const ROLE_PRIORITY: ContactRole[] = [

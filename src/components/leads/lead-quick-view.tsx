@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,9 +84,6 @@ export function LeadQuickView({
                 </a>
               </Button>
             )}
-            <Button size="sm" asChild>
-              <Link href={`/verification?lead=${lead.id}`}>Open verification</Link>
-            </Button>
           </div>
         </div>
       </DialogContent>

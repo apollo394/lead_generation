@@ -143,7 +143,7 @@ export default function SettingsPage() {
           title="Outreach channels"
           description="Choose which channels you use for manual outreach. The platform never sends on any channel."
         >
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3">
             {CHANNELS.map((c) => {
               const Icon = c.icon;
               return (
@@ -269,7 +269,7 @@ export default function SettingsPage() {
           title="Discovery providers"
           description="Sources the ICP Builder can pull candidates from. Every result lands in Lead Verification as pending."
         >
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-3">
             {DISCOVERY_PROVIDERS.map((p) => {
               const stat = providerStats.get(p.id);
               return (

@@ -2,84 +2,97 @@
 
 ## Design direction
 
-Premium light SaaS inspired by Linear, Attio, and Clay — clean, data-rich, restrained.
+Premium light SaaS inspired by Linear, Attio and Clay: clean, data-rich, restrained. It should feel like a focused intelligence workflow, not a generic CRM.
 
-This is not a generic CRM dashboard aesthetic. The product should feel like a focused intelligence workflow:
+The product is **human-controlled**. The platform never sends emails or contacts anyone. Every discovery job, import and contact suggestion lands in a human review step, and the UI should make that obvious (copy such as "Nothing is sent", "Review in Verification").
 
-1. Discover relevant prospects
-2. Verify with evidence
-3. Prepare human outreach
+The five steps, in order: **Dashboard → ICP Builder → Lead Verification → Qualified Leads → Outreach**.
 
 ## Visual tokens
 
 ### Color
 
-- Background: `#F7F7F5`
-- Surface / card: `#FFFFFF`
-- Foreground: `#18181B`
-- Muted text: `#71717A`
-- Border: `#E4E4E7`
-- Accent: `#0F766E` (teal)
-- Status colors:
-  - Success / verified: emerald
-  - Warning / pending: amber
-  - Danger / rejected: rose
-  - Info / in review: sky
+- Canvas background: `#F6F6F4`; surface / card: `#FFFFFF`
+- Foreground `#18181B`, muted `#71717A`, border `#E4E4E7`
+- Accent: `#0F766E` (teal). Primary actions use teal; `Button variant="success"` is the teal CTA
+- Status colors: emerald = verified/valid, amber = pending/needs attention, rose = rejected/invalid, sky = in review, indigo = in outreach, violet = suggestion
 
-Avoid purple-on-white AI dashboard tropes, heavy gradients, glassmorphism, and multi-accent chaos.
+Avoid purple-on-white AI tropes, heavy gradients, glassmorphism and multi-accent chaos.
 
 ### Typography
 
-- UI / body: DM Sans
-- Occasional display emphasis: Fraunces (company research header)
-- Strong hierarchy, compact denseness over excessive whitespace
+- UI / body: DM Sans; occasional display emphasis: Fraunces (company research header)
 - Prefer `text-sm` / `text-xs` for operational UI
 
-### Spacing & surfaces
+### Surfaces
 
-- Page padding: `px-6 py-4/5`
-- Cards: `rounded-xl`, hairline border, subtle shadow
-- Prefer borders over heavy elevation
-- Consistent 4/8 spacing rhythm
+- `.bento-tile`: white card, hairline border, 1rem radius, subtle shadow, on the soft canvas
+- Prefer borders over elevation; consistent 4/8 rhythm
+- Scrollbars are hidden (`.scrollbar-none`) but scrolling works
+- Sticky bars sit in **opaque canvas-coloured wrappers** so scrolled content never shows behind them
+
+## Page header pattern
+
+Every page uses `PageHeader` (`components/shared/page-header.tsx`):
+
+- Large teal title with the description beside it, thin rule underneath, no card
+- Optional `aside` on the right (a `CountPill`, action buttons). The header wraps, so nothing overlaps at 390px
+
+## Sidebar
+
+- Group "Workflow": Dashboard, ICP Builder, Lead Verification, Qualified Leads, Outreach Workspace, with live count badges (pending verification, qualified needing a contact, outreach needing action)
+- Group "System": Settings
+- Collapsed sidebar expands on hover and stays open until the collapse button is clicked. Below 1024px it is forced icon-only so content keeps its width
+- The logo links to `/dashboard`
+
+## Responsive rules
+
+- Verified at 390 / 768 / 1024 / 1440 / 1920px: no horizontal overflow outside intentional scroll containers
+- Use **container queries** (`@container` + `@2xl`, `@4xl`, `@7xl`) for layouts that sit next to a variable-width sidebar; use viewport breakpoints only for page-level splits
+- Grids that must never overflow use `grid-cols-[repeat(auto-fit,minmax(Npx,1fr))]` and `min-w-0` on children
+- Long text truncates with a `title` tooltip; numbers use `clamp()` sizing and `tabular-nums`
+- Tables sit in an `overflow-x-auto` wrapper with a `min-w`
+- Dialogs are viewport-safe (`w-[calc(100vw-2rem)]`, `max-h`, internal scroll)
 
 ## Component standards
 
-- Status badges always use shared label maps (`src/lib/labels.ts`)
-- Tables should support search, sort, pagination, and empty states
-- Drawers/dialogs for secondary tasks; primary workflow stays on-page
-- Evidence and intelligence must label `observed` / `inferred` / `illustrative`
-- Destructive actions require confirmation when irreversible in spirit (reject)
+- Status badges use shared label maps (`src/lib/labels.ts`): `LeadStatusBadge`, `VerificationBadge`, `OutreachBadge`
+- Tables support search, sort, pagination and a helpful empty state
+- Dialog forms are **mounted only while open** so state resets without effects
+- Destructive or irreversible actions (delete section/schedule/contact, reset data) use `ConfirmDialog`
+- Dropdowns use the custom `SelectMenu`; never a native `<select>`
+- Evidence and intelligence are labelled `observed` / `inferred` / `illustrative`
+- Toasts (`useToastStore.push`) confirm cross-page handoffs and link to the next step
+- Focus rings stay visible on every control
 
-## Interaction & animation
+## Screen notes
 
-- Prioritize responsiveness and clarity
-- Subtle transitions for hover, panel changes, and status feedback
-- Avoid animation that delays verification work
-- Keyboard focus rings must remain visible (`focus-visible` ring on controls)
+### Dashboard
+- KPIs and charts only: Discovered, Pending verification, Verified, Contacts identified, Ready for outreach
+- No tables, no ICP builder. KPI numbers and chart labels must not overflow at any width
 
-## Screen-specific notes
+### ICP Builder
+- Sections are user-defined (add, rename, collapse, delete); filters are added from the catalog or fully custom, with custom options per filter
+- "Est. results" stays visible at the top
+- Below the builder: tabs for **Manual job** and **Cron job**, then Run history
+- Copy must say discovered leads go to Verification as pending
+
+### Lead Verification
+- Two panes: queue (status + source filters, search) and detail (research, checklist, notes, decision)
+- Review starts when a human first works the checklist, not when a lead is merely viewed
+- Approve shows a toast and moves the lead to Qualified; it does not navigate away
+- "Upload leads" opens a 4-step wizard (Upload → Map columns → Review → Done)
 
 ### Qualified Leads
-
-- KPI strip first, then charts, then ICP builder, then table
-- ICP filters are flexible, not mandatory
-- Estimated result count should stay visible
-
-### Lead Verification (priority)
-
-- Three-panel desktop layout: queue / profile / actions+intelligence
-- Prev/next navigation without losing checklist/notes
-- Checklist + approve/reject dominate the decision moment
-- Intelligence is actionable, not decorative
+- Left: table (company, score, contacts, primary contact, status, view). Right: contact panel
+- Candidate cards are radio-like; "Suggested" is a hint only, the human chooses
+- A candidate without email cannot be primary unless explicitly marked "LinkedIn only"
+- "Move to outreach" is disabled until a primary exists and states that nothing is sent
 
 ### Outreach Workspace
+- Never imply autonomous sending. Primary actions: save draft, copy, open LinkedIn/website, **mark as sent manually**
+- Recipient, greeting and "Copy contact" always come from the primary contact; "Change contact" returns to Qualified
+- Follow-up quick picks come from the cadence set in Settings
 
-- Never imply autonomous email sending
-- Primary actions: save draft, copy, open LinkedIn/website, mark sent manually
-- Follow-ups and responses are first-class
-
-## Responsive behavior
-
-- Desktop-first (verification is information-heavy)
-- Tablet: panels stack vertically while remaining usable
-- Mobile: preserve workflow access; expect sequential scrolling rather than dense triple-pane use
+### Settings
+- Channels (Email, LinkedIn enabled; Phone, WhatsApp "Coming soon"), follow-up configuration, discovery provider cards with links to the ICP cron section

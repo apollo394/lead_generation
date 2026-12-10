@@ -1,121 +1,93 @@
 # SimpliCreative Lead Generation POC — Progress Summary
 
-A frontend-only proof of concept for a human-controlled lead generation platform. It uses mock data and persists state in `localStorage`. No emails are sent automatically.
+A frontend-only proof of concept for a **human-controlled** lead generation platform. It uses mock data and persists state in `localStorage`. **The platform never sends emails or contacts anyone on its own.** Every discovery job, import and contact suggestion lands in a human review step.
 
-**Stack:** Next.js 16 (App Router, Turbopack), React 19, Tailwind 4, Zustand (`persist`), TanStack Table v8, Recharts, Radix Dialog, lucide-react.
+**Stack:** Next.js 16 (App Router, Turbopack), React 19, Tailwind 4, Zustand (`persist`), TanStack Table v8, Recharts, Radix (Dialog, Switch, Tabs, Checkbox), lucide-react. No new heavy dependencies (CSV parsing and cron math are in-house).
 
 ---
 
-## 1. Product scope (built)
+## 1. Product scope (built): 5-step workflow
 
-| Screen | Route | Purpose |
+| Step | Route | Purpose |
 | --- | --- | --- |
-| Qualified Leads | `/leads` | Discovery: KPIs, charts, ICP builder, leads table |
-| Lead Verification | `/verification` | Human review of research and approve / reject / needs-info |
-| Outreach Workspace | `/outreach` | Draft, copy, preview, follow-ups, response tracking |
-| Settings & Integrations | `/settings` | Integration and configuration placeholders |
+| 1 | `/dashboard` | KPIs and charts only (Discovered, Pending verification, Verified, Contacts identified, Ready for outreach) |
+| 2 | `/icp` | Dynamic ICP builder, **Manual** and **Cron** discovery jobs, run history |
+| 3 | `/verification` | All pre-verified leads, status and source filters, CSV upload wizard, approve / reject / needs more info |
+| 4 | `/qualified` | Verified leads: find / add / choose the primary contact, then "Move to outreach" |
+| 5 | `/outreach` | Drafts for the primary contact, copy/open actions, manual "mark as sent", follow-ups |
+| – | `/settings` | Outreach channels, follow-up config, discovery provider cards, reset sample data |
 
-Supporting pieces: mock data adapters and services, typed domain models, CSV export, and docs (`ARCHITECTURE.md`, `UI_UX_GUIDELINES.md`, `FUTURE_BACKEND_PLAN.md`).
+`/` and `/leads` redirect to `/dashboard`. The sidebar has a "Workflow" group with live count badges and a "System" group with Settings.
 
----
+Lead lifecycle: `discovered → pending_verification → verified → contact_identified → outreach_*`.
 
-## 2. Design system
-
-- **Bento UI theme:** `.bento-tile` cards (hairline border, 1rem radius, white card, subtle shadow) on a soft canvas (`--background: #f6f6f4`). Defined in `@layer components` so Tailwind utilities can override it.
-- **Palette:** teal as the primary accent, with semantic colors for status badges, KPIs and warnings.
-- **Hidden scrollbars:** the `.scrollbar-none` utility hides scrollbars while scrolling still works.
-- **Sticky layering:** sticky bars sit in opaque canvas-colored wrappers so scrolled content never shows behind them.
+Docs: `ARCHITECTURE.md`, `UI_UX_GUIDELINES.md`, `FUTURE_BACKEND_PLAN.md`.
 
 ---
 
-## 3. Global shell and sidebar
+## 2. What each step does
 
-- App shell: `p-3 gap-3` bento layout (`app-shell.tsx`).
-- Sidebar (`app-sidebar.tsx`):
-  - Colored, larger icons and live count badges.
-  - **Collapsed:** hovering expands it, and it stays expanded when the cursor leaves. It collapses only when you click the collapse button. The button shows only when expanded.
-  - Expanded width is 288px, with no truncated labels.
-  - The active item has a subtle teal background and no dark left border.
-- Profile area:
-  - Name and full email are visible at the bottom-left.
-  - Clicking opens a profile dialog (`profile-dialog.tsx`) with name, email, workspace, access, and Edit account / Sign out.
-  - Signed-out users get a login dialog (`login-dialog.tsx`).
-  - State is held in `auth-store.ts` and `ui-store.ts`.
+### Dashboard
+- Five KPI cards (auto-fit grid, clamped numbers, truncation with tooltips) and responsive charts built on container queries. No horizontal overflow from 390 to 1920px.
 
----
+### ICP Builder (`/icp`)
+- Profiles: create, duplicate, clear, rename. "Est. results" updates as filters change.
+- Sections: add, rename, collapse, delete (with confirm). Filters: add from a catalog (industry, company size, country, employee range, revenue, growth stage, services, challenges, job title, technologies, presence flags) or create a **custom filter** with custom options; options can be added or removed per filter.
+- **Manual job:** pick ICP, providers and max leads, dedupe toggle, progress, result summary ("N found, D duplicates skipped, A sent to Verification").
+- **Cron job:** hourly / daily / weekly / monthly / custom cron; timezone-aware next run; enable/disable, delete, "Run now". Simulated catch-up runs once on app load if a schedule was missed (a toast says so).
+- **Run history:** type, ICP, providers, found / duplicates / added, status.
+- Discovered leads always land in Verification as `pending_verification`.
 
-## 4. Page headers (all pages)
+### Lead Verification (`/verification`)
+- Queue shows every pre-verified lead. Filters: Needs attention, Pending, In review, Needs more info, Rejected, All; plus a source filter and search.
+- **Upload wizard** (CSV): drop / choose file, fuzzy column mapping, 20-row preview with validation (required fields, invalid email, duplicates in file and against existing leads), skip-duplicates toggle, import as source "CSV Upload", `ImportBatch` record, toast with link. `.xlsx` shows "Export your sheet as CSV". Sample at `public/sample-leads.csv`.
+- Review starts when a human first works the checklist. Approve moves the lead to Qualified (toast with link).
 
-- Large green (teal-700) title with the description beside it.
-- The "Step N · …" labels were removed.
-- The card background was removed, and the header now sits on the canvas with a thin horizontal rule beneath it.
-- The count pill on the right ("Showing X of Y leads for active ICP", "N in current queue") is vertically centered.
-- Applied to Qualified Leads, Lead Verification, Outreach Workspace and Settings.
+### Qualified Leads (`/qualified`)
+- TanStack table (company, score, contacts found, primary contact, status, view) with search, status and industry filters, sorting, pagination and CSV export.
+- Contact panel: **Find contacts** (simulated, 2–5 seeded candidates, never auto-selects), add / edit / remove, radio-like primary, "Suggested" hint, LinkedIn-only flag for contacts without email, "Move to outreach". Deep link `?lead=`.
+- Leads already in Outreach (before any draft or send) stay listed with an "In Outreach" tag so the contact can still be changed.
 
----
+### Outreach (`/outreach`)
+- Lists leads in outreach; recipient, greeting and contact details come from the **primary contact**. "Change contact" links back to Qualified. KPIs use the new statuses. Deep link `?lead=`.
+- Nothing is auto-sent. Actions: save draft, copy, preview, open website/LinkedIn, mark as sent manually, schedule follow-up (quick picks from the Settings cadence), record response.
 
-## 5. Qualified Leads
-
-- **KPI cards:** icon-led, in bento style.
-- **Charts** (`lead-charts.tsx`):
-  - Content-weighted column widths, so Top Industries gets more width and Leads by Source gets less.
-  - Industry labels stay on a single line, with a clear gap before the bars.
-  - The Leads by Source donut is larger and centered, with the legend split (Hunter, Google Business, PhantomBuster on the left; Apollo, Public Directory, Manual on the right).
-- **ICP builder** (`icp-builder.tsx`):
-  - Categories sit on the left, then a vertical divider, then the selected options in a single horizontal line.
-  - Category headings are bold, uppercase and prominent.
-- Leads table with filters and CSV export.
+### Settings
+- Channels (Email, LinkedIn on; Phone, WhatsApp "Coming soon"), follow-up configuration (cadence, allowed channels, reminders, max follow-ups), discovery provider cards with usage stats and a link to the ICP cron section, other integrations, product rules, confirmed reset.
 
 ---
 
-## 6. Lead Verification
+## 3. State and migration
 
-- **Two-pane layout:** a 340px queue on the left and a scrolling detail pane on the right.
-- **Queue** (`verification-queue.tsx`):
-  - Names, contacts and locations are no longer truncated and wrap if needed.
-  - Thin dividers sit between leads.
-  - The selected card has a strong teal outline, tinted background and soft shadow, with no left bar.
-  - Status filter uses a custom `SelectMenu`.
-- **Detail pane:**
-  - A sticky lead title bar with an opaque canvas-colored wrapper.
-  - Company research is split into bento cards: Company snapshot (bullets), Key contact, Services & challenges, Relevant website pages, and Technology signals.
-  - A sticky "Manual verification" actions section, including:
-    - ICP match.
-    - A checklist with required items highlighted.
-    - A jump-link message.
-    - A notes field with a mic button (UI only).
-    - Compact, centered Approve, Reject and Needs more info buttons.
-- The status label "In review" was renamed to **Manual Verification**.
+- One persisted store per domain: `lead`, `icp`, `job`, `contact`, `settings` (+ transient `toast`, `ui`, `auth`). Each has a `version` and `migrate`.
+- Old localStorage (`simpli-lead-gen-poc`, flat ICP filters, leads without `status`) is migrated on first load; incompatible shapes reseed instead of crashing.
+- Leads already in outreach get their original contact seeded as the confirmed primary.
 
 ---
 
-## 7. Outreach Workspace
+## 4. Design system
 
-- Five KPI cards with icons and hints.
-- **Layout:**
-  - A narrower tabular list of verified leads on the left (about 43% of the width), with Company, Contact, Outreach status, Next follow-up and an Open button.
-  - A wider right pane (about 57%) for the email and follow-up work.
-- **Right pane** (`email-composer.tsx`):
-  - A sticky teal lead bar showing the company, contact and outreach status.
-  - A prominent draft card with a teal outline, a mail icon, and a taller email body.
-  - A template selector and an AI suggestion context block.
-  - One button row: Draft and Regenerate with AI on the left, Copy email and Preview on the right.
-  - A Preview dialog with To, Subject and an editable email body, plus Copy email, Save draft and Done.
-  - Manual outreach actions, Follow-up scheduling, Record response, and Activity history.
+- **Bento UI:** `.bento-tile` cards on a soft canvas (`#f6f6f4`), teal accent, semantic status colours.
+- Shared `PageHeader` (wrap-safe, optional right-hand aside) on every page.
+- Hidden scrollbars; sticky bars in opaque canvas wrappers.
+- Custom `SelectMenu`, `Switch`, `Tabs`, `ConfirmDialog`; viewport-safe dialogs.
+- Sidebar: hover-expand when collapsed, forced icon-only below 1024px.
+- Container queries for layouts that depend on available width, not viewport.
 
 ---
 
-## 8. Deployment readiness (Railway)
+## 5. Quality
 
-- Node version pinned via `engines` (`>=20.9.0`).
-- Build tooling (`tailwindcss`, `@tailwindcss/turbopack`, `typescript`, `@types/*`) moved into `dependencies` so production installs build correctly.
-- `package-lock.json` regenerated, and `npm ci` and `npm run build` verified.
+- `npx tsc --noEmit`, `npm run lint` and `npm run build` are clean.
+- Lint cleanups: no setState-in-effect (dialogs mount only while open, key-based resets, `ClientOnly` via `useSyncExternalStore`), TanStack incompatible-library warning documented with a targeted disable.
+- Browser-verified flows: manual job → leads pending in Verification; cron create / run now / catch-up; CSV upload (map, validate, dedupe, import); approve → Qualified; find / add / edit / remove contact, LinkedIn-only primary, move to outreach; Outreach uses the primary contact and follows a contact change; settings toggles.
 
----
+## 6. Deployment readiness (Railway)
 
-## 9. Notes and open items
+- Node pinned via `engines` (`>=20.9.0`); build tooling in `dependencies`; `package-lock.json` committed.
 
-- All UI changes were typechecked (`npx tsc --noEmit`). Hover-expand on the sidebar and several recent visual tweaks have not been verified visually by me.
-- **Uncommitted work:** new files such as `login-dialog.tsx`, `profile-dialog.tsx`, `select-menu.tsx`, `auth-store.ts` and `ui-store.ts` still need to be committed and pushed before a Railway deploy.
-- The sticky lead bars on the Verification and Outreach right panes still carry a teal accent. Say so if you want them flattened like the queue card.
-- This is a POC: no backend, no real email sending, mock integrations only. See `FUTURE_BACKEND_PLAN.md` for the path to production.
+## 7. Notes and open items
+
+- POC only: no backend, no real email sending, mock integrations. See `FUTURE_BACKEND_PLAN.md` for the production path.
+- Persisted stores hydrate on the client, so a very brief seed-data flash is possible on first paint (pre-existing pattern).
+- Excel (`.xlsx`) import is intentionally unsupported to avoid a heavy dependency.

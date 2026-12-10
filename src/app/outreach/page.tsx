@@ -81,7 +81,7 @@ function OutreachWorkspace() {
         }
       />
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3">
         <Kpi
           label="Ready for outreach"
           hint="Contact confirmed, no draft yet"

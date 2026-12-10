@@ -2,7 +2,6 @@
 
 import { CronPanel } from "@/components/icp/cron-panel";
 import { ManualJobPanel } from "@/components/icp/manual-job-panel";
-import { CalendarClock, Play } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { providerLabel } from "@/services/discovery/discovery-service";
@@ -21,35 +20,25 @@ export function DiscoveryJobs() {
   return (
     <div className="space-y-3">
       <section className="bento-tile @container min-w-0">
-        <div className="border-b border-zinc-200 px-4 py-3">
-          <h2 className="text-base font-semibold text-zinc-900">
+        <div className="border-b-2 border-teal-700 bg-teal-50 px-4 py-4">
+          <h2 className="text-2xl font-bold tracking-tight text-teal-900">
             Find new leads
           </h2>
-          <p className="text-sm text-zinc-500">
+          <p className="mt-0.5 text-sm text-zinc-600">
             Choose who to look for and where to look. New leads always wait for
             your review before anything happens.
           </p>
         </div>
-        <div className="bg-zinc-100/70 p-4">
-          <Tabs defaultValue="manual" className="space-y-4">
-            <TabsList className="grid h-auto w-full grid-cols-1 gap-3 border-0 bg-transparent p-0 @xl:grid-cols-2">
-              <ModeTab
-                value="manual"
-                icon={<Play className="h-5 w-5" />}
-                title="Manual job"
-                text="Find leads right now, one time, with a single click."
-              />
-              <ModeTab
-                value="cron"
-                icon={<CalendarClock className="h-5 w-5" />}
-                title="Cron job"
-                text="Find leads automatically on a schedule, like every Monday at 9am."
-              />
+        <div className="p-4">
+          <Tabs defaultValue="manual">
+            <TabsList>
+              <TabsTrigger value="manual">Manual job</TabsTrigger>
+              <TabsTrigger value="cron">Cron job</TabsTrigger>
             </TabsList>
-            <TabsContent value="manual" className="mt-0">
+            <TabsContent value="manual" className="mt-4">
               <ManualJobPanel />
             </TabsContent>
-            <TabsContent value="cron" className="mt-0">
+            <TabsContent value="cron" className="mt-4">
               <CronPanel />
             </TabsContent>
           </Tabs>
@@ -58,36 +47,6 @@ export function DiscoveryJobs() {
 
       <RunHistory />
     </div>
-  );
-}
-
-/** Large, clearly labelled mode switch so the two ways of running a job are obvious. */
-function ModeTab({
-  value,
-  icon,
-  title,
-  text,
-}: {
-  value: string;
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-}) {
-  return (
-    <TabsTrigger
-      value={value}
-      className="group flex h-auto items-center gap-3 whitespace-normal rounded-xl border-2 border-zinc-300 bg-white p-4 text-left shadow-sm hover:border-teal-400 data-[state=active]:border-teal-600 data-[state=active]:bg-teal-50 data-[state=active]:shadow-md"
-    >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 group-data-[state=active]:bg-teal-700 group-data-[state=active]:text-white">
-        {icon}
-      </span>
-      <span className="min-w-0">
-        <span className="block text-base font-semibold text-zinc-900">
-          {title}
-        </span>
-        <span className="block text-sm font-normal text-zinc-500">{text}</span>
-      </span>
-    </TabsTrigger>
   );
 }
 

@@ -30,16 +30,16 @@ import {
   regenerateDraftWithAi,
 } from "@/services/outreach/draft-service";
 import { copyToClipboard } from "@/lib/utils";
-import { useLeadStore } from "@/store/lead-store";
+import { useOutreachStore } from "@/store/outreach-store";
 import type { Lead } from "@/types";
 
 export function EmailComposer({ lead }: { lead: Lead }) {
-  const saveDraft = useLeadStore((s) => s.saveDraft);
-  const markOutreachSent = useLeadStore((s) => s.markOutreachSent);
-  const recordResponse = useLeadStore((s) => s.recordResponse);
-  const scheduleFollowUp = useLeadStore((s) => s.scheduleFollowUp);
-  const completeFollowUp = useLeadStore((s) => s.completeFollowUp);
-  const setOutreachStatus = useLeadStore((s) => s.setOutreachStatus);
+  const saveDraft = useOutreachStore((s) => s.saveDraft);
+  const markOutreachSent = useOutreachStore((s) => s.markOutreachSent);
+  const recordResponse = useOutreachStore((s) => s.recordResponse);
+  const scheduleFollowUp = useOutreachStore((s) => s.scheduleFollowUp);
+  const completeFollowUp = useOutreachStore((s) => s.completeFollowUp);
+  const setOutreachStatus = useOutreachStore((s) => s.setOutreachStatus);
 
   const suggested = buildSuggestedDraft(lead, lead.draft?.templateId);
   const [subject, setSubject] = useState(lead.draft?.subject || suggested.subject);

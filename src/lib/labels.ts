@@ -1,5 +1,6 @@
 import type {
   LeadSourceType,
+  LeadStatus,
   OutreachStatus,
   QualificationLabel,
   VerificationStatus,
@@ -83,6 +84,42 @@ export const outreachLabels: Record<
   },
 };
 
+export const leadStatusLabels: Record<LeadStatus, { label: string; className: string }> = {
+  discovered: { label: "Discovered", className: "bg-zinc-100 text-zinc-600 border-zinc-200" },
+  pending_verification: {
+    label: "Pending Verification",
+    className: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  in_review: { label: "Manual Verification", className: "bg-sky-50 text-sky-700 border-sky-200" },
+  needs_more_information: {
+    label: "Needs More Info",
+    className: "bg-violet-50 text-violet-700 border-violet-200",
+  },
+  rejected: { label: "Rejected", className: "bg-rose-50 text-rose-700 border-rose-200" },
+  verified: { label: "Verified", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  contact_identified: {
+    label: "Contact Identified",
+    className: "bg-teal-50 text-teal-700 border-teal-200",
+  },
+  outreach_draft_ready: { label: "Draft Ready", className: "bg-sky-50 text-sky-700 border-sky-200" },
+  outreach_contacted: {
+    label: "Contacted",
+    className: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
+  outreach_follow_up: {
+    label: "Follow-up Required",
+    className: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  outreach_responded: {
+    label: "Responded",
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  outreach_not_interested: {
+    label: "Not Interested",
+    className: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+};
+
 export const sourceTypeLabels: Record<LeadSourceType, string> = {
   phantombuster: "PhantomBuster",
   apollo: "Apollo",
@@ -90,6 +127,7 @@ export const sourceTypeLabels: Record<LeadSourceType, string> = {
   hunter: "Hunter",
   public_directory: "Public Directory",
   manual: "Manual",
+  csv_upload: "CSV Upload",
   other: "Other",
 };
 

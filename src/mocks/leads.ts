@@ -3,6 +3,7 @@ import type {
   GrowthStage,
   Lead,
   LeadSourceType,
+  LeadStatus,
   OutreachStatus,
   QualificationLabel,
   VerificationChecklistItem,
@@ -64,6 +65,22 @@ type Seed = {
   starters: string[];
   evidenceUrl?: string;
 };
+
+export function statusFromSeed(
+  verification: VerificationStatus,
+  outreach: OutreachStatus
+): LeadStatus {
+  if (verification !== "verified") return verification;
+  const map: Record<OutreachStatus, LeadStatus> = {
+    not_contacted: "verified",
+    draft_ready: "outreach_draft_ready",
+    contacted: "outreach_contacted",
+    follow_up_required: "outreach_follow_up",
+    responded: "outreach_responded",
+    not_interested: "outreach_not_interested",
+  };
+  return map[outreach];
+}
 
 function labelFromScore(score: number): QualificationLabel {
   if (score >= 85) return "high_match";
@@ -339,6 +356,7 @@ function buildLead(seed: Seed, index: number): Lead {
       generatedAt: updatedAt,
       isMock: true,
     },
+    status: statusFromSeed(seed.verification, seed.outreach),
     outreachStatus: seed.outreach,
     draft:
       seed.outreach === "draft_ready" ||
@@ -567,7 +585,7 @@ const seeds: Seed[] = [
     sourceName: "Apollo",
     score: 89,
     verification: "verified",
-    outreach: "draft_ready",
+    outreach: "not_contacted",
     daysAgo: 6,
     overview: "Embedded finance platform helping vertical SaaS companies monetize payments.",
     audience: "SaaS product and partnership leaders",
@@ -875,54 +893,3 @@ const seeds: Seed[] = [
 export const mockLeads: Lead[] = seeds
   .map((seed, index) => buildLead(seed, index))
   .sort((a, b) => b.qualification.score - a.qualification.score);
-
-export const defaultIcpFilters = [
-  {
-    id: "f_industry",
-    key: "industry" as const,
-    label: "Industry",
-    description: "Target industries for SimpliCreative engagements",
-    operator: "in" as const,
-    value: ["Healthcare", "Hospitality", "Software / SaaS", "Design & Architecture"],
-  },
-  {
-    id: "f_size",
-    key: "company_size" as const,
-    label: "Company size",
-    description: "Prefer mid-market teams that can fund creative work",
-    operator: "in" as const,
-    value: ["11-50", "51-200", "201-500"],
-  },
-  {
-    id: "f_country",
-    key: "location_country" as const,
-    label: "Country",
-    description: "Primary geographic focus",
-    operator: "in" as const,
-    value: ["United States", "Canada"],
-  },
-  {
-    id: "f_growth",
-    key: "growth_stage" as const,
-    label: "Growth stage",
-    description: "Companies actively growing or scaling",
-    operator: "in" as const,
-    value: ["early_growth", "scaling", "established"],
-  },
-  {
-    id: "f_website",
-    key: "has_website" as const,
-    label: "Has website",
-    description: "Prefer companies with an existing digital presence to evaluate",
-    operator: "boolean" as const,
-    value: true,
-  },
-  {
-    id: "f_title",
-    key: "job_title" as const,
-    label: "Job title",
-    description: "Marketing or founder decision-makers",
-    operator: "in" as const,
-    value: ["Marketing", "Brand", "Founder", "CMO", "CEO"],
-  },
-];

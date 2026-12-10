@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import {
+  leadStatusLabels,
   outreachLabels,
   qualificationLabels,
   sourceTypeLabels,
@@ -8,6 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import type {
   LeadSourceType,
+  LeadStatus,
   OutreachStatus,
   QualificationLabel,
   VerificationStatus,
@@ -29,6 +31,20 @@ export function QualificationBadge({ label }: { label: QualificationLabel }) {
 
 export function VerificationBadge({ status }: { status: VerificationStatus }) {
   const meta = verificationLabels[status];
+  return (
+    <span
+      className={cn(
+        "inline-flex rounded-md border px-2 py-0.5 text-sm font-medium",
+        meta.className
+      )}
+    >
+      {meta.label}
+    </span>
+  );
+}
+
+export function LeadStatusBadge({ status }: { status: LeadStatus }) {
+  const meta = leadStatusLabels[status];
   return (
     <span
       className={cn(

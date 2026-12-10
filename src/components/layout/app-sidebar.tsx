@@ -10,22 +10,37 @@ import {
   PanelLeftClose,
   Settings2,
   Sparkles,
+  Target,
+  UserCheck,
 } from "lucide-react";
 import { LoginDialog } from "@/components/layout/login-dialog";
 import { ProfileDialog } from "@/components/layout/profile-dialog";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
+import {
+  isPendingVerification,
+  isQualified,
+  needsOutreachAction,
+} from "@/lib/lead-utils";
 import { useLeadStore } from "@/store/lead-store";
 import { useUiStore } from "@/store/ui-store";
 
 const primaryNav = [
   {
-    href: "/leads",
-    label: "Qualified Leads",
-    description: "Discover & qualify",
+    href: "/dashboard",
+    label: "Dashboard",
+    description: "KPIs & trends",
     icon: LayoutDashboard,
     iconWrap: "bg-sky-50 text-sky-600 border-sky-100",
     iconWrapActive: "bg-sky-100 text-sky-700 border-sky-200 shadow-sm",
+  },
+  {
+    href: "/icp",
+    label: "ICP Builder",
+    description: "Define & discover",
+    icon: Target,
+    iconWrap: "bg-indigo-50 text-indigo-600 border-indigo-100",
+    iconWrapActive: "bg-indigo-100 text-indigo-700 border-indigo-200 shadow-sm",
   },
   {
     href: "/verification",
@@ -34,6 +49,14 @@ const primaryNav = [
     icon: CheckSquare2,
     iconWrap: "bg-amber-50 text-amber-600 border-amber-100",
     iconWrapActive: "bg-amber-100 text-amber-700 border-amber-200 shadow-sm",
+  },
+  {
+    href: "/qualified",
+    label: "Qualified Leads",
+    description: "Find the right contact",
+    icon: UserCheck,
+    iconWrap: "bg-emerald-50 text-emerald-600 border-emerald-100",
+    iconWrapActive: "bg-emerald-100 text-emerald-700 border-emerald-200 shadow-sm",
   },
   {
     href: "/outreach",
@@ -66,16 +89,11 @@ export function AppSidebar() {
   const [profileOpen, setProfileOpen] = useState(false);
   const collapsed = sidebarCollapsed;
 
-  const pending = leads.filter((l) =>
-    ["pending_verification", "in_review", "needs_more_information"].includes(
-      l.verification.status
-    )
-  ).length;
-  const ready = leads.filter(
-    (l) =>
-      l.verification.status === "verified" &&
-      ["not_contacted", "draft_ready", "follow_up_required"].includes(l.outreachStatus)
-  ).length;
+  const counts: Record<string, number> = {
+    "/verification": leads.filter(isPendingVerification).length,
+    "/qualified": leads.filter(isQualified).length,
+    "/outreach": leads.filter(needsOutreachAction).length,
+  };
 
   return (
     <div
@@ -90,7 +108,7 @@ export function AppSidebar() {
       <div className={cn(collapsed ? "px-2 py-4" : "px-4 py-4")}>
         <div className={cn("flex items-center", collapsed ? "flex-col gap-3" : "justify-between gap-2")}>
           <Link
-            href="/leads"
+            href="/dashboard"
             className={cn(
               "group flex cursor-pointer items-center gap-3",
               collapsed && "justify-center"
@@ -134,12 +152,7 @@ export function AppSidebar() {
             {primaryNav.map((item) => {
               const active = pathname.startsWith(item.href);
               const Icon = item.icon;
-              const count =
-                item.href === "/verification"
-                  ? pending
-                  : item.href === "/outreach"
-                    ? ready
-                    : undefined;
+              const count = counts[item.href];
               return (
                 <li key={item.href}>
                   <Link

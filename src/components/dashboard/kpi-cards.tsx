@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ClipboardList, Radar, ShieldCheck, Send } from "lucide-react";
+import { ClipboardList, Radar, Send, ShieldCheck, UserCheck } from "lucide-react";
 import type { DashboardKpis } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -13,20 +13,12 @@ const items: {
   iconColor: string;
 }[] = [
   {
-    key: "totalDiscovered",
+    key: "discovered",
     label: "Discovered",
     hint: "All sourced leads",
     icon: Radar,
     iconWrap: "bg-sky-50 border-sky-100",
     iconColor: "text-sky-600",
-  },
-  {
-    key: "qualified",
-    label: "Qualified",
-    hint: "Score ≥ 70",
-    icon: ShieldCheck,
-    iconWrap: "bg-teal-50 border-teal-100",
-    iconColor: "text-teal-700",
   },
   {
     key: "pendingVerification",
@@ -38,16 +30,24 @@ const items: {
   },
   {
     key: "verified",
-    label: "Verified",
-    hint: "Approved prospects",
-    icon: CheckCircle2,
+    label: "Verified / Qualified",
+    hint: "Approved, needs a contact",
+    icon: ShieldCheck,
     iconWrap: "bg-emerald-50 border-emerald-100",
     iconColor: "text-emerald-600",
   },
   {
+    key: "contactsIdentified",
+    label: "Contacts identified",
+    hint: "Primary contact confirmed",
+    icon: UserCheck,
+    iconWrap: "bg-teal-50 border-teal-100",
+    iconColor: "text-teal-700",
+  },
+  {
     key: "readyForOutreach",
     label: "Ready for outreach",
-    hint: "Verified, not yet contacted",
+    hint: "Contact set, not yet contacted",
     icon: Send,
     iconWrap: "bg-indigo-50 border-indigo-100",
     iconColor: "text-indigo-600",
@@ -56,21 +56,22 @@ const items: {
 
 export function KpiCards({ kpis }: { kpis: DashboardKpis }) {
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3">
       {items.map((item) => {
         const Icon = item.icon;
         return (
-          <div
-            key={item.key}
-            className="bento-tile p-5"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-zinc-600">{item.label}</div>
-                <div className="mt-1.5 text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums">
+          <div key={item.key} className="bento-tile min-w-0 p-5">
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium text-zinc-600" title={item.label}>
+                  {item.label}
+                </div>
+                <div className="mt-1.5 text-[clamp(1.5rem,2.2vw,1.875rem)] font-semibold leading-tight tracking-tight text-zinc-900 tabular-nums">
                   {kpis[item.key]}
                 </div>
-                <div className="mt-1.5 text-xs text-zinc-500">{item.hint}</div>
+                <div className="mt-1.5 text-xs leading-snug text-zinc-500" title={item.hint}>
+                  {item.hint}
+                </div>
               </div>
               <div
                 className={cn(

@@ -1,7 +1,9 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useIcpStore } from "@/store/icp-store";
 import { useLeadStore } from "@/store/lead-store";
+import { resetAllDemoData } from "@/store/reset";
 
 const integrations = [
   {
@@ -43,8 +45,7 @@ const integrations = [
 ];
 
 export default function SettingsPage() {
-  const resetDemoData = useLeadStore((s) => s.resetDemoData);
-  const icpProfiles = useLeadStore((s) => s.icpProfiles);
+  const icpProfiles = useIcpStore((s) => s.profiles);
   const leads = useLeadStore((s) => s.leads);
 
   return (
@@ -65,7 +66,7 @@ export default function SettingsPage() {
             Lead state persists in localStorage across refreshes. Reset to restore the sample
             dataset ({leads.length} leads, {icpProfiles.length} ICP profiles).
           </p>
-          <Button className="mt-4" variant="outline" onClick={resetDemoData}>
+          <Button className="mt-4" variant="outline" onClick={resetAllDemoData}>
             Reset sample data
           </Button>
         </section>
@@ -109,7 +110,8 @@ export default function SettingsPage() {
               >
                 <div className="text-sm font-medium text-zinc-900">{profile.name}</div>
                 <div className="text-xs text-zinc-500">
-                  {profile.description} · {profile.filters.length} filters
+                  {profile.sections.length} sections ·{" "}
+                  {profile.sections.reduce((n, s) => n + s.filters.length, 0)} filters
                 </div>
               </div>
             ))}

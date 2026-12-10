@@ -2,27 +2,18 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type {
-  EmailDraft,
-  IcpFilter,
-  IcpProfile,
-  Lead,
-  OutreachStatus,
-  VerificationStatus,
-} from "@/types";
-import { mockLeads } from "@/mocks/leads";
-import { mockIcpProfiles } from "@/mocks/icp";
-import { uid } from "@/lib/utils";
+import type { Lead } from "@/types";
+import { mockLeads, statusFromSeed } from "@/mocks/leads";
+import { withActivity } from "@/lib/lead-utils";
+
+export const LEAD_STORE_KEY = "simpli-lead-gen-poc-v2";
+export const LEAD_STORE_VERSION = 3;
 
 interface LeadStore {
   leads: Lead[];
-  icpProfiles: IcpProfile[];
-  activeIcpId: string;
-  activeFilters: IcpFilter[];
-  resetDemoData: () => void;
-  setActiveFilters: (filters: IcpFilter[]) => void;
-  saveIcpProfile: (profile: Omit<IcpProfile, "id" | "createdAt" | "updatedAt"> & { id?: string }) => void;
-  setActiveIcp: (id: string) => void;
+  resetLeads: () => void;
+  /** Append newly discovered / imported leads. Callers pass leads already in `pending_verification`. */
+  addLeads: (leads: Lead[]) => void;
   updateLead: (id: string, updater: (lead: Lead) => Lead) => void;
   sendToVerification: (ids: string[]) => void;
   startReview: (id: string) => void;
@@ -40,75 +31,49 @@ interface LeadStore {
       email: string;
     }>
   ) => void;
-  saveDraft: (id: string, draft: Omit<EmailDraft, "id" | "leadId" | "updatedAt">) => void;
-  markOutreachSent: (id: string, notes?: string) => void;
-  recordResponse: (id: string, notes: string) => void;
-  scheduleFollowUp: (id: string, date: string, notes?: string) => void;
-  completeFollowUp: (id: string) => void;
-  setOutreachStatus: (id: string, status: OutreachStatus) => void;
+  /** Step 4 -> 5: only valid once a primary contact has been confirmed by a human. */
+  moveToOutreach: (id: string, contactName: string) => void;
 }
 
-function withActivity(
-  lead: Lead,
-  type: Lead["activities"][number]["type"],
-  description: string
-): Lead {
-  return {
-    ...lead,
-    updatedAt: new Date().toISOString(),
-    activities: [
-      {
-        id: uid("act"),
-        leadId: lead.id,
-        type,
-        description,
-        createdAt: new Date().toISOString(),
-      },
-      ...lead.activities,
-    ],
-  };
+/** Best-effort structural check so an incompatible persisted shape falls back to reseeding. */
+function isLeadShape(value: unknown): value is Lead {
+  if (!value || typeof value !== "object") return false;
+  const l = value as Partial<Lead>;
+  return Boolean(
+    l.id &&
+      l.company &&
+      l.contact &&
+      l.source &&
+      l.qualification &&
+      l.verification &&
+      Array.isArray(l.verification.checklist) &&
+      l.intelligence &&
+      Array.isArray(l.activities)
+  );
+}
+
+export function migrateLeadState(persisted: unknown): { leads: Lead[] } {
+  try {
+    const raw = (persisted as { leads?: unknown[] } | null)?.leads;
+    if (!Array.isArray(raw) || raw.length === 0 || !raw.every(isLeadShape)) {
+      return { leads: mockLeads };
+    }
+    const leads = (raw as Lead[]).map((lead) => ({
+      ...lead,
+      status: lead.status ?? statusFromSeed(lead.verification.status, lead.outreachStatus),
+    }));
+    return { leads };
+  } catch {
+    return { leads: mockLeads };
+  }
 }
 
 export const useLeadStore = create<LeadStore>()(
   persist(
     (set, get) => ({
       leads: mockLeads,
-      icpProfiles: mockIcpProfiles,
-      activeIcpId: "icp_default",
-      activeFilters: mockIcpProfiles[0].filters,
-      resetDemoData: () =>
-        set({
-          leads: mockLeads,
-          icpProfiles: mockIcpProfiles,
-          activeIcpId: "icp_default",
-          activeFilters: mockIcpProfiles[0].filters,
-        }),
-      setActiveFilters: (filters) => set({ activeFilters: filters }),
-      saveIcpProfile: (profile) => {
-        const now = new Date().toISOString();
-        const id = profile.id ?? uid("icp");
-        const existing = get().icpProfiles.find((p) => p.id === id);
-        const next: IcpProfile = {
-          id,
-          name: profile.name,
-          description: profile.description,
-          filters: profile.filters,
-          createdAt: existing?.createdAt || now,
-          updatedAt: now,
-        };
-        set({
-          icpProfiles: existing
-            ? get().icpProfiles.map((p) => (p.id === id ? next : p))
-            : [...get().icpProfiles, next],
-          activeIcpId: id,
-          activeFilters: next.filters,
-        });
-      },
-      setActiveIcp: (id) => {
-        const profile = get().icpProfiles.find((p) => p.id === id);
-        if (!profile) return;
-        set({ activeIcpId: id, activeFilters: profile.filters });
-      },
+      resetLeads: () => set({ leads: mockLeads }),
+      addLeads: (incoming) => set({ leads: [...incoming, ...get().leads] }),
       updateLead: (id, updater) =>
         set({
           leads: get().leads.map((lead) => (lead.id === id ? updater(lead) : lead)),
@@ -117,19 +82,12 @@ export const useLeadStore = create<LeadStore>()(
         set({
           leads: get().leads.map((lead) => {
             if (!ids.includes(lead.id)) return lead;
-            if (
-              lead.verification.status === "verified" ||
-              lead.verification.status === "rejected"
-            ) {
-              return lead;
-            }
+            if (lead.status !== "discovered") return lead;
             return withActivity(
               {
                 ...lead,
-                verification: {
-                  ...lead.verification,
-                  status: "pending_verification" as VerificationStatus,
-                },
+                status: "pending_verification",
+                verification: { ...lead.verification, status: "pending_verification" },
               },
               "status_changed",
               "Moved to verification queue"
@@ -141,6 +99,7 @@ export const useLeadStore = create<LeadStore>()(
           withActivity(
             {
               ...lead,
+              status: "in_review",
               verification: { ...lead.verification, status: "in_review" },
             },
             "verification_started",
@@ -161,10 +120,7 @@ export const useLeadStore = create<LeadStore>()(
       updateNotes: (id, notes) =>
         get().updateLead(id, (lead) =>
           withActivity(
-            {
-              ...lead,
-              verification: { ...lead.verification, notes },
-            },
+            { ...lead, verification: { ...lead.verification, notes } },
             "note_added",
             "Verification notes updated"
           )
@@ -174,17 +130,17 @@ export const useLeadStore = create<LeadStore>()(
           withActivity(
             {
               ...lead,
+              status: "verified",
               verification: {
                 ...lead.verification,
                 status: "verified",
+                rejectionReason: undefined,
                 reviewedAt: new Date().toISOString(),
                 reviewedBy: "Alex Rivera",
               },
-              outreachStatus:
-                lead.outreachStatus === "not_contacted" ? "not_contacted" : lead.outreachStatus,
             },
             "verified",
-            "Lead approved and ready for outreach"
+            "Lead approved and moved to Qualified Leads"
           )
         ),
       rejectLead: (id, reason) =>
@@ -192,6 +148,7 @@ export const useLeadStore = create<LeadStore>()(
           withActivity(
             {
               ...lead,
+              status: "rejected",
               verification: {
                 ...lead.verification,
                 status: "rejected",
@@ -209,10 +166,8 @@ export const useLeadStore = create<LeadStore>()(
           withActivity(
             {
               ...lead,
-              verification: {
-                ...lead.verification,
-                status: "needs_more_information",
-              },
+              status: "needs_more_information",
+              verification: { ...lead.verification, status: "needs_more_information" },
             },
             "status_changed",
             "Marked as needing more information"
@@ -239,147 +194,22 @@ export const useLeadStore = create<LeadStore>()(
             "Lead details edited"
           )
         ),
-      saveDraft: (id, draft) =>
+      moveToOutreach: (id, contactName) =>
         get().updateLead(id, (lead) =>
-          withActivity(
-            {
-              ...lead,
-              outreachStatus:
-                lead.outreachStatus === "not_contacted" || lead.outreachStatus === "draft_ready"
-                  ? "draft_ready"
-                  : lead.outreachStatus,
-              draft: {
-                id: lead.draft?.id || uid("draft"),
-                leadId: id,
-                ...draft,
-                updatedAt: new Date().toISOString(),
-              },
-            },
-            lead.draft ? "draft_updated" : "draft_created",
-            lead.draft ? "Outreach draft updated" : "Outreach draft created"
-          )
-        ),
-      markOutreachSent: (id, notes) =>
-        get().updateLead(id, (lead) =>
-          withActivity(
-            {
-              ...lead,
-              outreachStatus: "contacted",
-              outreach: {
-                id: lead.outreach?.id || uid("or"),
-                leadId: id,
-                status: "contacted",
-                channel: "email",
-                notes: notes || "Manually marked as sent after copying email.",
-                contactedAt: new Date().toISOString(),
-                createdAt: lead.outreach?.createdAt || new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-                followUpDate: lead.outreach?.followUpDate,
-                followUpNotes: lead.outreach?.followUpNotes,
-                followUpCompleted: lead.outreach?.followUpCompleted,
-              },
-            },
-            "outreach_marked_sent",
-            "Outreach marked as sent (manual)"
-          )
-        ),
-      recordResponse: (id, notes) =>
-        get().updateLead(id, (lead) =>
-          withActivity(
-            {
-              ...lead,
-              outreachStatus: "responded",
-              outreach: {
-                ...(lead.outreach || {
-                  id: uid("or"),
-                  leadId: id,
-                  channel: "email" as const,
-                  createdAt: new Date().toISOString(),
-                }),
-                status: "responded",
-                responseNotes: notes,
-                respondedAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-              },
-            },
-            "response_recorded",
-            "Response recorded"
-          )
-        ),
-      scheduleFollowUp: (id, date, notes) =>
-        get().updateLead(id, (lead) =>
-          withActivity(
-            {
-              ...lead,
-              outreachStatus: "follow_up_required",
-              outreach: {
-                ...(lead.outreach || {
-                  id: uid("or"),
-                  leadId: id,
-                  channel: "email" as const,
-                  createdAt: new Date().toISOString(),
-                }),
-                status: "follow_up_required",
-                followUpDate: date,
-                followUpNotes: notes,
-                followUpCompleted: false,
-                updatedAt: new Date().toISOString(),
-              },
-            },
-            "follow_up_scheduled",
-            `Follow-up scheduled for ${date}`
-          )
-        ),
-      completeFollowUp: (id) =>
-        get().updateLead(id, (lead) =>
-          withActivity(
-            {
-              ...lead,
-              outreachStatus: "contacted",
-              outreach: lead.outreach
-                ? {
-                    ...lead.outreach,
-                    followUpCompleted: true,
-                    status: "contacted",
-                    updatedAt: new Date().toISOString(),
-                  }
-                : lead.outreach,
-            },
-            "follow_up_completed",
-            "Follow-up marked complete"
-          )
-        ),
-      setOutreachStatus: (id, status) =>
-        get().updateLead(id, (lead) =>
-          withActivity(
-            {
-              ...lead,
-              outreachStatus: status,
-              outreach: lead.outreach
-                ? { ...lead.outreach, status, updatedAt: new Date().toISOString() }
-                : {
-                    id: uid("or"),
-                    leadId: id,
-                    status,
-                    channel: "email",
-                    createdAt: new Date().toISOString(),
-                    updatedAt: new Date().toISOString(),
-                  },
-            },
-            "status_changed",
-            `Outreach status set to ${status}`
-          )
+          lead.status === "verified"
+            ? withActivity(
+                { ...lead, status: "contact_identified" },
+                "moved_to_outreach",
+                `Primary contact confirmed (${contactName}); moved to Outreach`
+              )
+            : lead
         ),
     }),
     {
-      // Bump key so clients pick up the slim demo dataset instead of old localStorage.
-      name: "simpli-lead-gen-poc-v2",
-      partialize: (state) => ({
-        leads: state.leads,
-        icpProfiles: state.icpProfiles,
-        activeIcpId: state.activeIcpId,
-        activeFilters: state.activeFilters,
-      }),
+      name: LEAD_STORE_KEY,
+      version: LEAD_STORE_VERSION,
+      partialize: (state) => ({ leads: state.leads }),
+      migrate: (persisted) => migrateLeadState(persisted),
     }
   )
 );

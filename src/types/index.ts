@@ -7,6 +7,7 @@ export type LeadSourceType =
   | "hunter"
   | "public_directory"
   | "manual"
+  | "csv_upload"
   | "other";
 
 export type QualificationLabel =
@@ -29,6 +30,25 @@ export type OutreachStatus =
   | "follow_up_required"
   | "responded"
   | "not_interested";
+
+/**
+ * Canonical lifecycle:
+ * discovered -> pending_verification -> verified -> contact_identified -> outreach_*
+ * `in_review`, `needs_more_information` and `rejected` are side states of verification.
+ */
+export type LeadStatus =
+  | "discovered"
+  | "pending_verification"
+  | "in_review"
+  | "needs_more_information"
+  | "rejected"
+  | "verified"
+  | "contact_identified"
+  | "outreach_draft_ready"
+  | "outreach_contacted"
+  | "outreach_follow_up"
+  | "outreach_responded"
+  | "outreach_not_interested";
 
 export type CompanySize =
   | "1-10"
@@ -61,7 +81,10 @@ export type ActivityType =
   | "follow_up_scheduled"
   | "follow_up_completed"
   | "status_changed"
-  | "details_edited";
+  | "details_edited"
+  | "imported"
+  | "contact_identified"
+  | "moved_to_outreach";
 
 export interface LeadSource {
   id: string;
@@ -238,6 +261,10 @@ export interface Lead {
   qualification: QualificationRecord;
   verification: LeadVerification;
   intelligence: LeadIntelligence;
+  /** Canonical lifecycle status (kept in sync with verification + outreach). */
+  status: LeadStatus;
+  /** Present when the lead came from a CSV upload. */
+  importBatchId?: string;
   outreachStatus: OutreachStatus;
   draft?: EmailDraft;
   outreach?: OutreachRecord;
@@ -254,11 +281,9 @@ export type IcpFilterKey =
   | "location_state"
   | "location_city"
   | "company_size"
-  | "employee_count_min"
-  | "employee_count_max"
+  | "employee_range"
   | "annual_revenue"
   | "location_count_min"
-  | "budget_range"
   | "business_type"
   | "services_offered"
   | "growth_stage"
@@ -272,22 +297,131 @@ export type IcpFilterKey =
   | "has_google_business"
   | "has_google_reviews";
 
+export type IcpFilterType = "multi-select" | "tags" | "boolean" | "range" | "text";
+
+export interface IcpFilterOption {
+  id: string;
+  label: string;
+  custom?: boolean;
+}
+
+export type IcpFilterSelection = string[] | boolean | [number, number] | string;
+
 export interface IcpFilter {
   id: string;
-  key: IcpFilterKey;
   label: string;
   description?: string;
-  operator: "equals" | "in" | "contains" | "range" | "boolean";
-  value: string | string[] | boolean | { min?: number; max?: number };
+  type: IcpFilterType;
+  options: IcpFilterOption[];
+  selected: IcpFilterSelection;
+  required?: boolean;
+  /** Set for catalog filters; custom filters have no catalogKey and never exclude mock leads. */
+  catalogKey?: IcpFilterKey;
+}
+
+export interface IcpSection {
+  id: string;
+  title: string;
+  description?: string;
+  filters: IcpFilter[];
 }
 
 export interface IcpProfile {
   id: string;
   name: string;
-  description?: string;
-  filters: IcpFilter[];
+  sections: IcpSection[];
+}
+
+export type DiscoveryProvider =
+  | "apollo"
+  | "hunter"
+  | "google_business"
+  | "phantombuster"
+  | "public_directory";
+
+export type DiscoveryRunType = "manual" | "cron";
+export type DiscoveryRunStatus = "running" | "completed" | "failed";
+
+export interface DiscoveryJobRun {
+  id: string;
+  type: DiscoveryRunType;
+  icpId: string;
+  icpName: string;
+  providers: DiscoveryProvider[];
+  scheduleId?: string;
+  scheduleName?: string;
+  startedAt: string;
+  found: number;
+  duplicates: number;
+  added: number;
+  status: DiscoveryRunStatus;
+  note?: string;
+}
+
+export type CronFrequency = "daily" | "weekly" | "custom";
+
+export interface CronSchedule {
+  id: string;
+  name: string;
+  icpId: string;
+  providers: DiscoveryProvider[];
+  maxLeads: number;
+  frequency: CronFrequency;
+  /** 0 (Sunday) - 6 (Saturday); used when frequency is weekly */
+  weekdays: number[];
+  /** Five-field cron expression; used when frequency is custom */
+  cronExpression: string;
+  /** HH:mm (24h) */
+  time: string;
+  timezone: string;
+  enabled: boolean;
+  dedupe: boolean;
+  nextRun?: string;
+  lastRun?: string;
+  lastRunSummary?: string;
   createdAt: string;
-  updatedAt: string;
+}
+
+export interface ImportBatch {
+  id: string;
+  filename: string;
+  rowCount: number;
+  imported: number;
+  skipped: number;
+  createdAt: string;
+}
+
+export type ContactRole =
+  | "CEO"
+  | "COO"
+  | "Founder"
+  | "CMO"
+  | "VP Marketing"
+  | "Head of Marketing"
+  | "Other";
+
+export type EmailVerificationState = "verified" | "unverified" | "unknown";
+export type ContactSource = "apollo" | "hunter" | "manual" | "csv";
+
+export interface ContactCandidate {
+  id: string;
+  leadId: string;
+  name: string;
+  title: string;
+  role: ContactRole;
+  department?: string;
+  email?: string;
+  emailState: EmailVerificationState;
+  linkedInUrl?: string;
+  phone?: string;
+  notes?: string;
+  source: ContactSource;
+  /** 0-100 */
+  confidence: number;
+  whyThisPerson?: string;
+  /** Explicit human flag: primary reachable through LinkedIn only (no email). */
+  linkedinOnly?: boolean;
+  createdAt: string;
 }
 
 export interface EmailTemplate {
@@ -299,10 +433,10 @@ export interface EmailTemplate {
 }
 
 export interface DashboardKpis {
-  totalDiscovered: number;
-  qualified: number;
+  discovered: number;
   pendingVerification: number;
   verified: number;
+  contactsIdentified: number;
   readyForOutreach: number;
 }
 

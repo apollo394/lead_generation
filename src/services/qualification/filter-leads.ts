@@ -1,134 +1,138 @@
-import type { IcpFilter, Lead } from "@/types";
+import type {
+  DashboardKpis,
+  IcpFilter,
+  IcpFilterKey,
+  IcpProfile,
+  Lead,
+  LeadStatus,
+} from "@/types";
+import { isInOutreach, isPendingVerification } from "@/lib/lead-utils";
 
-function matchesFilter(lead: Lead, filter: IcpFilter): boolean {
+/** Keys matched by exact equality against the lead value. Everything else is a substring match. */
+const EXACT_KEYS: IcpFilterKey[] = [
+  "industry",
+  "location_country",
+  "location_state",
+  "location_city",
+  "company_size",
+  "annual_revenue",
+  "growth_stage",
+  "business_type",
+  "department",
+  "decision_maker_role",
+];
+
+function leadValues(lead: Lead, key: IcpFilterKey): string[] {
   const { company, contact } = lead;
-  const value = filter.value;
-
-  switch (filter.key) {
+  switch (key) {
     case "industry":
-      return Array.isArray(value) ? value.includes(company.industry) : company.industry === value;
+      return [company.industry];
     case "niche":
-      return Array.isArray(value)
-        ? value.some((v) => company.niche?.toLowerCase().includes(String(v).toLowerCase()))
-        : Boolean(company.niche?.toLowerCase().includes(String(value).toLowerCase()));
+      return company.niche ? [company.niche] : [];
     case "location_country":
-      return Array.isArray(value)
-        ? value.includes(company.location.country)
-        : company.location.country === value;
+      return [company.location.country];
     case "location_state":
-      return Array.isArray(value)
-        ? value.includes(company.location.state || "")
-        : company.location.state === value;
+      return company.location.state ? [company.location.state] : [];
     case "location_city":
-      return Array.isArray(value)
-        ? value.includes(company.location.city)
-        : company.location.city === value;
+      return [company.location.city];
     case "company_size":
-      return Array.isArray(value)
-        ? value.includes(company.companySize)
-        : company.companySize === value;
-    case "employee_count_min": {
-      const min = typeof value === "object" && value && "min" in value ? value.min : Number(value);
-      return (company.employeeCount || 0) >= (min || 0);
-    }
-    case "employee_count_max": {
-      const max = typeof value === "object" && value && "max" in value ? value.max : Number(value);
-      return (company.employeeCount || 0) <= (max || Infinity);
-    }
+      return [company.companySize];
     case "annual_revenue":
-      return Array.isArray(value)
-        ? value.includes(company.annualRevenue || "")
-        : company.annualRevenue === value;
-    case "location_count_min": {
-      const min = typeof value === "object" && value && "min" in value ? value.min : Number(value);
-      return (company.locationCount || 0) >= (min || 0);
-    }
+      return company.annualRevenue ? [company.annualRevenue] : [];
     case "business_type":
-      return Array.isArray(value)
-        ? value.includes(company.businessType || "")
-        : company.businessType === value;
+      return company.businessType ? [company.businessType] : [];
     case "services_offered":
-      return Array.isArray(value)
-        ? value.some((v) =>
-            company.servicesOffered.some((s) => s.toLowerCase().includes(String(v).toLowerCase()))
-          )
-        : company.servicesOffered.some((s) =>
-            s.toLowerCase().includes(String(value).toLowerCase())
-          );
+      return company.servicesOffered;
     case "growth_stage":
-      return Array.isArray(value)
-        ? value.includes(company.growthStage)
-        : company.growthStage === value;
+      return [company.growthStage];
     case "challenges":
-      return Array.isArray(value)
-        ? value.some((v) =>
-            (company.challenges || []).some((c) =>
-              c.toLowerCase().includes(String(v).toLowerCase())
-            )
-          )
-        : (company.challenges || []).some((c) =>
-            c.toLowerCase().includes(String(value).toLowerCase())
-          );
+      return company.challenges ?? [];
     case "job_title":
-      return Array.isArray(value)
-        ? value.some((v) => contact.jobTitle.toLowerCase().includes(String(v).toLowerCase()))
-        : contact.jobTitle.toLowerCase().includes(String(value).toLowerCase());
+      return [contact.jobTitle];
     case "department":
-      return Array.isArray(value)
-        ? value.includes(contact.department || "")
-        : contact.department === value;
+      return contact.department ? [contact.department] : [];
     case "decision_maker_role":
-      return Array.isArray(value)
-        ? value.includes(contact.decisionMakerRole || "")
-        : contact.decisionMakerRole === value;
+      return contact.decisionMakerRole ? [contact.decisionMakerRole] : [];
     case "technologies":
-      return Array.isArray(value)
-        ? value.some((v) =>
-            (company.technologies || []).some((t) =>
-              t.toLowerCase().includes(String(v).toLowerCase())
-            )
-          )
-        : (company.technologies || []).some((t) =>
-            t.toLowerCase().includes(String(value).toLowerCase())
-          );
-    case "has_website":
-      return company.hasWebsite === Boolean(value);
-    case "has_linkedin":
-      return company.hasLinkedIn === Boolean(value);
-    case "has_google_business":
-      return company.hasGoogleBusiness === Boolean(value);
-    case "has_google_reviews":
-      return Boolean(company.googleReviewCount) === Boolean(value);
-    case "budget_range":
-      return true;
+      return company.technologies ?? [];
     default:
-      return true;
+      return [];
   }
 }
 
-export function filterLeadsByIcp(leads: Lead[], filters: IcpFilter[]): Lead[] {
+function matchesFilter(lead: Lead, filter: IcpFilter): boolean {
+  // Custom filters have no counterpart on mock companies, so they never exclude.
+  const key = filter.catalogKey;
+  if (!key) return true;
+  const { company } = lead;
+  const sel = filter.selected;
+
+  if (filter.type === "boolean") {
+    const want = Boolean(sel);
+    switch (key) {
+      case "has_website":
+        return company.hasWebsite === want;
+      case "has_linkedin":
+        return company.hasLinkedIn === want;
+      case "has_google_business":
+        return company.hasGoogleBusiness === want;
+      case "has_google_reviews":
+        return Boolean(company.googleReviewCount) === want;
+      default:
+        return true;
+    }
+  }
+
+  if (filter.type === "range") {
+    if (!Array.isArray(sel) || sel.length !== 2) return true;
+    const [min, max] = sel as [number, number];
+    if (key === "employee_range") {
+      const n = company.employeeCount ?? 0;
+      return n >= min && n <= max;
+    }
+    if (key === "location_count_min") {
+      return (company.locationCount ?? 0) >= min;
+    }
+    return true;
+  }
+
+  const selected: string[] = Array.isArray(sel)
+    ? (sel as string[])
+    : typeof sel === "string" && sel.trim()
+      ? [sel.trim()]
+      : [];
+  if (selected.length === 0) return true;
+
+  const values = leadValues(lead, key).map((v) => v.toLowerCase());
+  const exact = EXACT_KEYS.includes(key) && filter.type !== "text";
+  return selected.some((s) => {
+    const needle = s.toLowerCase();
+    return exact ? values.includes(needle) : values.some((v) => v.includes(needle));
+  });
+}
+
+export function flattenIcpFilters(profile: IcpProfile | undefined): IcpFilter[] {
+  return profile ? profile.sections.flatMap((s) => s.filters) : [];
+}
+
+export function filterLeadsByIcp(leads: Lead[], profile: IcpProfile | undefined): Lead[] {
+  const filters = flattenIcpFilters(profile);
   if (filters.length === 0) return leads;
   return leads.filter((lead) => filters.every((filter) => matchesFilter(lead, filter)));
 }
 
-export function estimateResultCount(leads: Lead[], filters: IcpFilter[]): number {
-  return filterLeadsByIcp(leads, filters).length;
+export function estimateResultCount(leads: Lead[], profile: IcpProfile | undefined): number {
+  return filterLeadsByIcp(leads, profile).length;
 }
 
-export function computeDashboardKpis(leads: Lead[]) {
+const CONTACT_STAGE: LeadStatus[] = ["contact_identified"];
+
+export function computeDashboardKpis(leads: Lead[]): DashboardKpis {
   return {
-    totalDiscovered: leads.length,
-    qualified: leads.filter((l) => l.qualification.score >= 70).length,
-    pendingVerification: leads.filter((l) =>
-      ["pending_verification", "in_review", "needs_more_information"].includes(
-        l.verification.status
-      )
-    ).length,
-    verified: leads.filter((l) => l.verification.status === "verified").length,
-    readyForOutreach: leads.filter(
-      (l) =>
-        l.verification.status === "verified" &&
-        ["not_contacted", "draft_ready"].includes(l.outreachStatus)
-    ).length,
+    discovered: leads.length,
+    pendingVerification: leads.filter(isPendingVerification).length,
+    verified: leads.filter((l) => l.status === "verified").length,
+    contactsIdentified: leads.filter(isInOutreach).length,
+    readyForOutreach: leads.filter((l) => CONTACT_STAGE.includes(l.status)).length,
   };
 }

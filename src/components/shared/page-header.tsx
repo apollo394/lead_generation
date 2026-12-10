@@ -32,14 +32,14 @@ export function PageHeader({
           </p>
         </div>
       </div>
-      {aside && <div className="flex min-w-0 shrink-0 items-center gap-2 self-center">{aside}</div>}
+      {aside && <div className="flex min-w-0 max-w-full items-center gap-2 self-center">{aside}</div>}
     </header>
   );
 }
 
 export function CountPill({ children }: { children: React.ReactNode }) {
   return (
-    <div className="whitespace-nowrap rounded-lg bg-zinc-50 px-3 py-1.5 text-sm text-zinc-600">
+    <div className="max-w-full rounded-lg bg-zinc-50 px-3 py-1.5 text-sm text-zinc-600">
       {children}
     </div>
   );

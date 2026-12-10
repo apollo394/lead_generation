@@ -24,7 +24,7 @@ const defaultChecklist = (): VerificationChecklistItem[] => [
   { id: "research_reviewed", label: "Research information has been reviewed", checked: false, required: true },
 ];
 
-type Seed = {
+export type Seed = {
   company: string;
   description: string;
   website: string;
@@ -96,10 +96,11 @@ function daysAgoIso(days: number) {
   return new Date(POC_NOW_MS - days * 24 * 60 * 60 * 1000).toISOString();
 }
 
-function buildLead(seed: Seed, index: number): Lead {
-  const id = `lead_${String(index + 1).padStart(3, "0")}`;
-  const companyId = `co_${String(index + 1).padStart(3, "0")}`;
-  const contactId = `ct_${String(index + 1).padStart(3, "0")}`;
+export function buildLead(seed: Seed, index: number, idSuffix?: string): Lead {
+  const suffix = idSuffix ?? String(index + 1).padStart(3, "0");
+  const id = `lead_${suffix}`;
+  const companyId = `co_${suffix}`;
+  const contactId = `ct_${suffix}`;
   const fullName = `${seed.firstName} ${seed.lastName}`;
   const discoveredAt = daysAgoIso(seed.daysAgo);
   const updatedAt = daysAgoIso(Math.max(0, seed.daysAgo - 2));

@@ -55,12 +55,9 @@ export default function OutreachPage() {
 
   return (
     <div className="scrollbar-none flex h-full flex-col gap-3 overflow-y-auto">
-      <header className="bento-tile shrink-0 px-5 py-4">
-        <div className="text-sm font-medium uppercase tracking-[0.08em] text-teal-700">
-          Step 3 · Human-controlled outreach
-        </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1">
-          <h1 className="text-4xl font-semibold tracking-tight text-zinc-900">
+      <header className="shrink-0 border-b border-zinc-200 px-1 pb-4 pt-1">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <h1 className="text-4xl font-semibold tracking-tight text-teal-700">
             Outreach Workspace
           </h1>
           <p className="min-w-[260px] max-w-2xl flex-1 text-base leading-snug text-zinc-500">

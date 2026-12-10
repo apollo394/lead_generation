@@ -57,13 +57,10 @@ function VerificationWorkspace() {
 
   return (
     <div className="flex h-full flex-col gap-3 overflow-hidden">
-      <header className="bento-tile flex shrink-0 items-center justify-between gap-4 px-5 py-4">
+      <header className="flex shrink-0 items-center justify-between gap-4 border-b border-zinc-200 px-1 pb-4 pt-1">
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium uppercase tracking-[0.08em] text-teal-700">
-            Step 2 · Human verification
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1">
-            <h1 className="text-4xl font-semibold tracking-tight text-zinc-900">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <h1 className="text-4xl font-semibold tracking-tight text-teal-700">
               Lead Verification Workspace
             </h1>
             <p className="min-w-[260px] max-w-2xl flex-1 text-base leading-snug text-zinc-500">

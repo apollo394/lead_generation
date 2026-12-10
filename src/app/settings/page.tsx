@@ -49,8 +49,8 @@ export default function SettingsPage() {
 
   return (
     <div className="flex h-full flex-col gap-3 overflow-hidden">
-      <header className="bento-tile shrink-0 px-5 py-4">
-        <h1 className="text-xl font-semibold tracking-tight text-zinc-900">
+      <header className="shrink-0 border-b border-zinc-200 px-1 pb-4 pt-1">
+        <h1 className="text-xl font-semibold tracking-tight text-teal-700">
           Settings & Integrations
         </h1>
         <p className="mt-1 text-sm text-zinc-500">

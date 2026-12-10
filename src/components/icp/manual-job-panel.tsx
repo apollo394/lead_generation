@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Switch } from "@/components/ui/switch";
 import { ProviderPicker } from "@/components/icp/provider-picker";
+import { StepCard } from "@/components/icp/step-card";
 import { runDiscovery, runSummary } from "@/services/discovery/run-job";
 import { useIcpStore } from "@/store/icp-store";
 import type { DiscoveryJobRun, DiscoveryProvider } from "@/types";
@@ -54,54 +55,64 @@ export function ManualJobPanel() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid min-w-0 gap-4 @3xl:grid-cols-2">
-        <Field label="ICP profile">
-          <SelectMenu
-            value={icpId}
-            onChange={setIcpOverride}
-            options={profiles.map((p) => ({ value: p.id, label: p.name }))}
-          />
-        </Field>
-        <Field label="Max leads">
-          <Input
-            type="number"
-            min={1}
-            max={200}
-            value={max}
-            className="max-w-[160px]"
-            onChange={(e) =>
-              setMax(Math.max(0, Math.floor(Number(e.target.value) || 0)))
-            }
-          />
-        </Field>
-        <div className="@3xl:col-span-2">
-          <Field label="Providers">
-            <ProviderPicker value={providers} onChange={setProviders} />
+    <div className="space-y-3">
+      <StepCard step={1} title="Who to look for" hint="Pick an ICP and a limit">
+        <div className="grid min-w-0 gap-4 @3xl:grid-cols-2">
+          <Field label="ICP profile" hint="The set of filters you built above.">
+            <SelectMenu
+              value={icpId}
+              onChange={setIcpOverride}
+              options={profiles.map((p) => ({ value: p.id, label: p.name }))}
+            />
+          </Field>
+          <Field
+            label="How many leads to find (most)"
+            hint="The search stops at this number."
+          >
+            <Input
+              type="number"
+              min={1}
+              max={200}
+              value={max}
+              className="max-w-[160px]"
+              onChange={(e) =>
+                setMax(Math.max(0, Math.floor(Number(e.target.value) || 0)))
+              }
+            />
           </Field>
         </div>
-        <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-700">
-          <Switch
-            checked={dedupe}
-            onCheckedChange={setDedupe}
-            aria-label="Dedupe against existing leads"
-          />
-          Dedupe against existing leads
-        </label>
-      </div>
+      </StepCard>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={run} disabled={!canRun}>
+      <StepCard
+        step={2}
+        title="Where to look"
+        hint="Choose one or more sources"
+      >
+        <ProviderPicker value={providers} onChange={setProviders} />
+      </StepCard>
+
+      <StepCard step={3} title="Before you run">
+        <DuplicateSwitch checked={dedupe} onChange={setDedupe} />
+      </StepCard>
+
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-teal-500 bg-teal-50 px-4 py-3">
+        <Button
+          variant="success"
+          size="lg"
+          className="h-11 px-5 text-base font-semibold shadow-md"
+          onClick={run}
+          disabled={!canRun}
+        >
           {running ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
-            <Play className="h-4 w-4" />
+            <Play className="h-5 w-5" />
           )}
           {running ? "Running…" : "Run now"}
         </Button>
-        <p className="min-w-0 text-xs text-zinc-500">
-          Discovered leads always go to human verification. Nothing is contacted
-          automatically.
+        <p className="min-w-0 flex-1 text-sm text-teal-900">
+          New leads go to the Verification page for you to review. Nothing is
+          contacted automatically.
         </p>
       </div>
 
@@ -146,6 +157,35 @@ export function ManualJobPanel() {
   );
 }
 
+/** Plain-language switch: skip companies that are already in the lead list. */
+export function DuplicateSwitch({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3">
+      <Switch
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-label="Skip leads I already have"
+        className="mt-0.5"
+      />
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-zinc-900">
+          Skip leads I already have
+        </span>
+        <span className="block text-sm text-zinc-500">
+          If a company is already in your lead list, it won&apos;t be added a
+          second time.
+        </span>
+      </span>
+    </label>
+  );
+}
+
 export function Field({
   label,
   hint,
@@ -157,11 +197,11 @@ export function Field({
 }) {
   return (
     <div className="min-w-0">
-      <label className="mb-1 block text-xs font-medium text-zinc-600">
+      <label className="mb-1 block text-sm font-medium text-zinc-800">
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1 text-xs text-zinc-400">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-zinc-500">{hint}</p>}
     </div>
   );
 }

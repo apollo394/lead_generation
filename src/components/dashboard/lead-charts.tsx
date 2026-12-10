@@ -110,7 +110,7 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
     const byIndustry = Array.from(byIndustryMap.entries())
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value)
-      .slice(0, 6);
+      .slice(0, 8);
 
     return { discoveryByDay, bySource, byIndustry, byQual };
   }, [leads]);
@@ -140,10 +140,11 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
 
   return (
     // The wrapper is a size container: columns react to the space next to the sidebar, not the viewport.
-    <div className="@container min-w-0">
-      <div className="grid min-w-0 grid-cols-1 gap-3 @2xl:grid-cols-2 @7xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1.6fr)]">
+    // 2x2 on wide containers; the grid fills the remaining page height so there is no empty space below.
+    <div className="@container h-full min-w-0">
+      <div className="grid h-full min-w-0 grid-cols-1 gap-3 @xl:grid-cols-2 @xl:grid-rows-2">
         <ChartCard title="Discovery over time" subtitle="Last 14 days">
-          <ResponsiveContainer width="100%" height={200}>
+          <ResponsiveContainer width="100%" height="100%">
             <BarChart data={discoveryByDay}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
               <XAxis
@@ -169,20 +170,20 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
 
         <ChartCard title="Leads by source" subtitle="Provider attribution">
           {/* Legend sits under the donut when the card is narrow, and either side when it is wide. */}
-          <div className="@container min-w-0">
-            <div className="grid min-w-0 grid-cols-1 items-center gap-2 @min-[360px]:grid-cols-[minmax(0,1fr)_152px_minmax(0,1fr)] @min-[360px]:gap-1.5">
+          <div className="@container h-full min-w-0">
+            <div className="grid h-full min-w-0 grid-cols-1 content-center items-center gap-2 @min-[360px]:grid-cols-[minmax(0,1fr)_minmax(150px,1.5fr)_minmax(0,1fr)] @min-[360px]:gap-1.5">
               <div className="order-2 min-w-0 @min-[360px]:order-1">
                 <SourceLegend items={sourceLegend.left} align="left" />
               </div>
-              <div className="order-1 h-[196px] min-w-0 @min-[360px]:order-2">
+              <div className="order-1 h-full min-h-[200px] min-w-0 @min-[360px]:order-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={bySource}
                       dataKey="value"
                       nameKey="name"
-                      innerRadius={48}
-                      outerRadius={74}
+                      innerRadius="58%"
+                      outerRadius="86%"
                       paddingAngle={2}
                     >
                       {bySource.map((_, i) => (
@@ -201,7 +202,7 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
         </ChartCard>
 
         <ChartCard title="Qualification mix" subtitle="ICP match labels">
-          <ResponsiveContainer width="100%" height={200}>
+          <ResponsiveContainer width="100%" height="100%">
             <BarChart data={byQual}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
               <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} />
@@ -219,8 +220,8 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
         </ChartCard>
 
         <ChartCard title="Top industries" subtitle="Current pipeline">
-          <div ref={industryRef} className="min-w-0">
-            <ResponsiveContainer width="100%" height={200}>
+          <div ref={industryRef} className="h-full min-w-0">
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byIndustry} layout="vertical" margin={{ left: 0, right: 12 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f4f4f5" />
                 <XAxis type="number" allowDecimals={false} hide />
@@ -283,8 +284,8 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bento-tile min-w-0 p-5">
-      <div className="mb-3 min-w-0">
+    <div className="bento-tile flex min-h-[280px] min-w-0 flex-col p-5">
+      <div className="mb-3 min-w-0 shrink-0">
         <div className="truncate text-base font-semibold text-zinc-900" title={title}>
           {title}
         </div>
@@ -292,7 +293,7 @@ function ChartCard({
           {subtitle}
         </div>
       </div>
-      {children}
+      <div className="min-h-0 flex-1">{children}</div>
     </div>
   );
 }

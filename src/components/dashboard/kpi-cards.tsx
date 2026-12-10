@@ -63,7 +63,7 @@ export function KpiCards({ kpis }: { kpis: DashboardKpis }) {
           <div key={item.key} className="bento-tile min-w-0 p-5">
             <div className="flex min-w-0 items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium text-zinc-600" title={item.label}>
+                <div className="text-sm font-medium leading-tight text-zinc-600 [overflow-wrap:anywhere]" title={item.label}>
                   {item.label}
                 </div>
                 <div className="mt-1.5 text-[clamp(1.5rem,2.2vw,1.875rem)] font-semibold leading-tight tracking-tight text-zinc-900 tabular-nums">

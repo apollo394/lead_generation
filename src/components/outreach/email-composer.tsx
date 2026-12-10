@@ -30,7 +30,7 @@ import {
   emailTemplates,
   regenerateDraftWithAi,
 } from "@/services/outreach/draft-service";
-import { copyToClipboard, formatDateTime } from "@/lib/utils";
+import { copyToClipboard } from "@/lib/utils";
 import { useOutreachStore } from "@/store/outreach-store";
 import { useSettingsStore } from "@/store/settings-store";
 import type { Lead } from "@/types";
@@ -44,11 +44,7 @@ export function EmailComposer({
 }) {
   const saveDraft = useOutreachStore((s) => s.saveDraft);
   const markOutreachSent = useOutreachStore((s) => s.markOutreachSent);
-  const recordResponse = useOutreachStore((s) => s.recordResponse);
-  const scheduleFollowUp = useOutreachStore((s) => s.scheduleFollowUp);
-  const completeFollowUp = useOutreachStore((s) => s.completeFollowUp);
   const setOutreachStatus = useOutreachStore((s) => s.setOutreachStatus);
-  const cadenceDays = useSettingsStore((s) => s.followUpCadenceDays);
   const linkedInEnabled = useSettingsStore((s) => s.channels.linkedin.enabled);
 
   // `lead.contact` is already the confirmed primary contact (the parent overlays it). A draft saved for a
@@ -63,11 +59,6 @@ export function EmailComposer({
   const [recipient, setRecipient] = useState(draft?.recipient || suggested.recipient);
   const [templateId, setTemplateId] = useState(draft?.templateId || suggested.templateId || "tpl_growth_gap");
   const [copied, setCopied] = useState<"email" | "contact" | null>(null);
-  const [followUpDate, setFollowUpDate] = useState(
-    lead.outreach?.followUpDate?.slice(0, 10) || ""
-  );
-  const [followUpNotes, setFollowUpNotes] = useState(lead.outreach?.followUpNotes || "");
-  const [responseNotes, setResponseNotes] = useState("");
   const [preview, setPreview] = useState(false);
   const [regenIndex, setRegenIndex] = useState(0);
   const [regenerating, setRegenerating] = useState(false);
@@ -314,99 +305,6 @@ export function EmailComposer({
             Mark not interested
           </Button>
         </div>
-      </div>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <div className="bento-tile p-4">
-          <h3 className="text-base font-semibold text-zinc-900">Follow-up</h3>
-          <div className="mt-3 space-y-2">
-            {cadenceDays.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
-                Quick pick:
-                {cadenceDays.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    className="cursor-pointer rounded-full border border-zinc-200 px-2 py-0.5 font-medium text-zinc-700 transition-colors hover:border-teal-300 hover:bg-teal-50"
-                    onClick={() => {
-                      const date = new Date();
-                      date.setDate(date.getDate() + d);
-                      setFollowUpDate(date.toISOString().slice(0, 10));
-                    }}
-                  >
-                    +{d}d
-                  </button>
-                ))}
-              </div>
-            )}
-            <Input
-              type="date"
-              value={followUpDate}
-              onChange={(e) => setFollowUpDate(e.target.value)}
-            />
-            <Textarea
-              placeholder="Follow-up notes"
-              value={followUpNotes}
-              onChange={(e) => setFollowUpNotes(e.target.value)}
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                disabled={!followUpDate}
-                onClick={() => scheduleFollowUp(lead.id, followUpDate, followUpNotes)}
-              >
-                Schedule follow-up
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!lead.outreach?.followUpDate}
-                onClick={() => completeFollowUp(lead.id)}
-              >
-                Mark completed
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <div className="bento-tile p-4">
-          <h3 className="text-base font-semibold text-zinc-900">Record response</h3>
-          <div className="mt-3 space-y-2">
-            <Textarea
-              placeholder="What did they say?"
-              value={responseNotes}
-              onChange={(e) => setResponseNotes(e.target.value)}
-            />
-            <Button
-              size="sm"
-              disabled={!responseNotes.trim()}
-              onClick={() => {
-                recordResponse(lead.id, responseNotes.trim());
-                setResponseNotes("");
-              }}
-            >
-              Save response
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <div className="bento-tile p-4">
-        <h3 className="text-base font-semibold text-zinc-900">Activity history</h3>
-        <ul className="mt-3 space-y-2">
-          {lead.activities.slice(0, 8).map((activity) => (
-            <li
-              key={activity.id}
-              className="flex items-start justify-between gap-3 rounded-lg border border-zinc-100 bg-zinc-50 px-3 py-2 text-sm"
-            >
-              <span className="text-zinc-700">{activity.description}</span>
-              {/* Timezone can differ between server and browser, so skip the hydration text check here. */}
-              <span className="shrink-0 text-[11px] text-zinc-400" suppressHydrationWarning>
-                {formatDateTime(activity.createdAt)}
-              </span>
-            </li>
-          ))}
-        </ul>
       </div>
 
       <Dialog open={preview} onOpenChange={setPreview}>

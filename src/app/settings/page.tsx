@@ -175,7 +175,7 @@ export default function SettingsPage() {
 
         <Section
           title="Follow-up configuration"
-          description="Defaults used when you schedule follow-ups in Outreach. Reminders are shown to you; nothing is sent."
+          description="How follow-ups work across the platform: cadence, allowed channels and limits. Reminders are shown to you; nothing is sent."
         >
           <div className="@container min-w-0">
           <div className="grid min-w-0 gap-5 @2xl:grid-cols-2">

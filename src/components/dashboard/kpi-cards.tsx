@@ -48,16 +48,13 @@ const items: {
 
 export function KpiCards({ kpis }: { kpis: DashboardKpis }) {
   return (
-    // Four cards keep the width of a five-column row and sit centred on wide screens.
-    <div className="@container min-w-0">
-      <div className="flex flex-wrap justify-center gap-3">
+    // Four cards span the same width as the chart grid below.
+    <div className="min-w-0">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3">
         {items.map((item) => {
           const Icon = item.icon;
           return (
-            <div
-              key={item.key}
-              className="bento-tile min-w-0 flex-1 basis-[200px] p-5 @min-[1048px]:w-[calc((100%-3rem)/5)] @min-[1048px]:flex-none @min-[1048px]:basis-auto"
-            >
+            <div key={item.key} className="bento-tile min-w-0 p-5">
               <div className="flex min-w-0 items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div

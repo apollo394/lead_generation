@@ -142,7 +142,7 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
     // The wrapper is a size container: columns react to the space next to the sidebar, not the viewport.
     // 2x2 on wide containers; the grid fills the remaining page height so there is no empty space below.
     <div className="@container h-full min-w-0">
-      <div className="grid h-full min-w-0 grid-cols-1 gap-3 @xl:grid-cols-2 @xl:grid-rows-2">
+      <div className="grid h-full min-w-0 grid-cols-1 gap-3 @xl:grid-cols-2 @xl:grid-rows-[repeat(2,minmax(280px,340px))]">
         <ChartCard title="Discovery over time" subtitle="Last 14 days">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={discoveryByDay}>

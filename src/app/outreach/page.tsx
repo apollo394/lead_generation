@@ -22,12 +22,20 @@ import { useContactStore } from "@/store/contact-store";
 import { useLeadStore } from "@/store/lead-store";
 import type { Lead } from "@/types";
 
+/** When the lead was handed to Outreach (0 when it has no such activity). Newest moves are listed first. */
+function movedAt(lead: Lead): number {
+  const a = lead.activities.find((x) => x.type === "moved_to_outreach");
+  return a ? new Date(a.createdAt).getTime() : 0;
+}
+
 function OutreachWorkspace() {
   const searchParams = useSearchParams();
   const leads = useLeadStore((s) => s.leads);
   const candidatesByLead = useContactStore((s) => s.candidatesByLead);
   const primaryByLead = useContactStore((s) => s.primaryByLead);
-  const [selectedId, setSelectedId] = useState<string | undefined>(searchParams.get("lead") ?? undefined);
+  const [selectedId, setSelectedId] = useState<string | undefined>(
+    searchParams.get("lead") ?? undefined,
+  );
   const [query, setQuery] = useState("");
 
   /** Lead with its confirmed primary contact overlaid; the composer and drafts read `lead.contact`. */
@@ -35,9 +43,13 @@ function OutreachWorkspace() {
     const map = new Map<string, { lead: Lead; hasPrimary: boolean }>();
     for (const lead of leads) {
       if (!isInOutreach(lead)) continue;
-      const primary = (candidatesByLead[lead.id] ?? []).find((c) => c.id === primaryByLead[lead.id]);
+      const primary = (candidatesByLead[lead.id] ?? []).find(
+        (c) => c.id === primaryByLead[lead.id],
+      );
       map.set(lead.id, {
-        lead: primary ? { ...lead, contact: candidateToContact(primary) } : lead,
+        lead: primary
+          ? { ...lead, contact: candidateToContact(primary) }
+          : lead,
         hasPrimary: Boolean(primary),
       });
     }
@@ -50,22 +62,39 @@ function OutreachWorkspace() {
       .map((v) => v.lead)
       .filter((l) => {
         if (!q) return true;
-        return l.company.name.toLowerCase().includes(q) || l.contact.fullName.toLowerCase().includes(q);
+        return (
+          l.company.name.toLowerCase().includes(q) ||
+          l.contact.fullName.toLowerCase().includes(q)
+        );
       })
-      .sort((a, b) => a.company.name.localeCompare(b.company.name));
+      .sort(
+        (a, b) =>
+          movedAt(b) - movedAt(a) ||
+          a.company.name.localeCompare(b.company.name),
+      );
   }, [withPrimary, query]);
 
   const all = Array.from(withPrimary.values()).map((v) => v.lead);
-  const selected = outreachLeads.find((l) => l.id === selectedId) ?? outreachLeads[0];
+  const selected =
+    outreachLeads.find((l) => l.id === selectedId) ?? outreachLeads[0];
   const selectedMeta = selected ? withPrimary.get(selected.id) : undefined;
 
   const kpis = {
     ready: all.filter((l) => l.status === "contact_identified").length,
-    drafts: all.filter((l) => l.status === "outreach_draft_ready" || Boolean(l.draft)).length,
-    contacted: all.filter((l) =>
-      ["outreach_contacted", "outreach_follow_up", "outreach_responded"].includes(l.status)
+    drafts: all.filter(
+      (l) => l.status === "outreach_draft_ready" || Boolean(l.draft),
     ).length,
-    followUps: all.filter((l) => l.status === "outreach_follow_up" && !l.outreach?.followUpCompleted).length,
+    contacted: all.filter((l) =>
+      [
+        "outreach_contacted",
+        "outreach_follow_up",
+        "outreach_responded",
+      ].includes(l.status),
+    ).length,
+    followUps: all.filter(
+      (l) =>
+        l.status === "outreach_follow_up" && !l.outreach?.followUpCompleted,
+    ).length,
     responses: all.filter((l) => l.status === "outreach_responded").length,
   };
 
@@ -76,7 +105,8 @@ function OutreachWorkspace() {
         description="Prepare personalized drafts for each primary contact. Copy, open LinkedIn manually, and track follow-ups. The platform never sends anything on its own."
         aside={
           <CountPill>
-            <span className="font-semibold text-zinc-900">{all.length}</span> in outreach
+            <span className="font-semibold text-zinc-900">{all.length}</span> in
+            outreach
           </CountPill>
         }
       />
@@ -142,9 +172,15 @@ function OutreachWorkspace() {
               <tbody>
                 {outreachLeads.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-sm text-zinc-500">
+                    <td
+                      colSpan={5}
+                      className="px-4 py-10 text-center text-sm text-zinc-500"
+                    >
                       Nothing in outreach yet. Confirm a primary contact in{" "}
-                      <Link href="/qualified" className="font-medium text-teal-700 hover:underline">
+                      <Link
+                        href="/qualified"
+                        className="font-medium text-teal-700 hover:underline"
+                      >
                         Qualified Leads
                       </Link>{" "}
                       and move the lead here.
@@ -160,14 +196,20 @@ function OutreachWorkspace() {
                         className={`border-b border-zinc-100 ${active ? "bg-zinc-50" : "hover:bg-zinc-50/70"}`}
                       >
                         <td className="px-3 py-3">
-                          <div className="font-medium text-zinc-900">{lead.company.name}</div>
-                          <div className="text-xs text-zinc-500">{lead.company.industry}</div>
+                          <div className="font-medium text-zinc-900">
+                            {lead.company.name}
+                          </div>
+                          <div className="text-xs text-zinc-500">
+                            {lead.company.industry}
+                          </div>
                         </td>
                         <td className="px-3 py-3">
                           <div>{lead.contact.fullName}</div>
                           <div className="break-all text-xs text-zinc-500">
                             {hasPrimary === false ? (
-                              <span className="text-amber-700">No primary contact</span>
+                              <span className="text-amber-700">
+                                No primary contact
+                              </span>
                             ) : (
                               lead.contact.email || "LinkedIn only"
                             )}
@@ -182,7 +224,9 @@ function OutreachWorkspace() {
                           )}
                         </td>
                         <td className="px-3 py-3 text-xs text-zinc-600">
-                          {lead.outreach?.followUpDate ? formatDate(lead.outreach.followUpDate) : "—"}
+                          {lead.outreach?.followUpDate
+                            ? formatDate(lead.outreach.followUpDate)
+                            : "—"}
                         </td>
                         <td className="px-3 py-3 text-right">
                           <Button
@@ -208,7 +252,10 @@ function OutreachWorkspace() {
               {selectedMeta?.hasPrimary === false && (
                 <div className="bento-tile mb-3 border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                   This lead has no primary contact.{" "}
-                  <Link href={`/qualified?lead=${selected.id}`} className="font-medium underline underline-offset-2">
+                  <Link
+                    href={`/qualified?lead=${selected.id}`}
+                    className="font-medium underline underline-offset-2"
+                  >
                     Choose one in Qualified Leads
                   </Link>{" "}
                   before preparing an email.
@@ -262,7 +309,10 @@ function Kpi({
     <div className="bento-tile min-w-0 p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="truncate text-sm font-medium text-zinc-600" title={label}>
+          <div
+            className="truncate text-sm font-medium text-zinc-600"
+            title={label}
+          >
             {label}
           </div>
           <div className="mt-1.5 text-3xl font-semibold tracking-tight tabular-nums text-zinc-900">
@@ -272,7 +322,9 @@ function Kpi({
             {hint}
           </div>
         </div>
-        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${iconWrap}`}>
+        <div
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${iconWrap}`}
+        >
           <Icon className="h-6 w-6" strokeWidth={2} />
         </div>
       </div>

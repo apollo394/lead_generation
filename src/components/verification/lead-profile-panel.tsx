@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Globe, MapPin, Users } from "lucide-react";
+import { ExternalLink, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SourceBadge } from "@/components/shared/status-badge";
 import { formatDate } from "@/lib/utils";
@@ -17,25 +17,60 @@ function LinkedInIcon({ className }: { className?: string }) {
 export function LeadProfilePanel({ lead }: { lead: Lead }) {
   const { company, contact, source } = lead;
 
+  const location = `${company.location.city}${
+    company.location.state ? `, ${company.location.state}` : ""
+  }, ${company.location.country}`;
+
+  const companyFacts: { label: string; value: string }[] = [
+    { label: "Industry", value: company.industry },
+    { label: "Niche", value: company.niche || "—" },
+    { label: "Location", value: location },
+    {
+      label: "Company size",
+      value: `${company.companySize}${
+        company.employeeCount ? ` · ~${company.employeeCount} employees` : ""
+      }`,
+    },
+    { label: "Revenue", value: company.annualRevenue || "Unavailable" },
+    { label: "Locations", value: String(company.locationCount || 1) },
+    { label: "Growth stage", value: company.growthStage.replace("_", " ") },
+    {
+      label: "Google reviews",
+      value: company.googleReviewCount
+        ? `${company.googleReviewCount} · ${company.googleReviewRating}★`
+        : "Not available",
+    },
+    { label: "Discovered", value: formatDate(source.discoveredAt) },
+  ];
+
+  const contactFacts: { label: string; value: string }[] = [
+    { label: "Name", value: contact.fullName },
+    { label: "Title", value: contact.jobTitle },
+    { label: "Department", value: contact.department || "—" },
+    { label: "Role", value: contact.decisionMakerRole || "—" },
+    { label: "Email", value: contact.email || "Not available" },
+    { label: "Source", value: source.name },
+  ];
+
   return (
-    <div className="scrollbar-thin h-full overflow-y-auto bg-[var(--background)]">
-      <div className="border-b border-zinc-200 bg-white px-5 py-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="text-xs font-medium uppercase tracking-[0.08em] text-teal-700">
+    <div className="space-y-3">
+      <div className="bento-tile border-teal-200 bg-gradient-to-br from-teal-50 via-white to-white px-5 py-4 shadow-[inset_4px_0_0_0_#0f766e,var(--bento-shadow)]">
+        <div className="flex flex-wrap items-start justify-between gap-3 pl-1">
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-semibold uppercase tracking-[0.08em] text-teal-700">
               Company research
             </div>
-            <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-medium tracking-tight text-zinc-900">
+            <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-medium tracking-tight text-teal-950">
               {company.name}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600">
+            <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-zinc-600">
               {company.description}
             </p>
           </div>
           <SourceBadge type={source.type} name={source.name} />
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2 pl-1">
           {company.website && (
             <Button variant="outline" size="sm" asChild>
               <a href={company.website} target="_blank" rel="noreferrer">
@@ -67,123 +102,122 @@ export function LeadProfilePanel({ lead }: { lead: Lead }) {
         </div>
       </div>
 
-      <div className="space-y-4 p-5">
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <MetaCard label="Industry" value={company.industry} />
-          <MetaCard label="Niche" value={company.niche || "—"} />
-          <MetaCard
-            label="Location"
-            value={`${company.location.city}${company.location.state ? `, ${company.location.state}` : ""}, ${company.location.country}`}
-            icon={<MapPin className="h-3.5 w-3.5" />}
-          />
-          <MetaCard
-            label="Company size"
-            value={`${company.companySize}${company.employeeCount ? ` · ~${company.employeeCount} employees` : ""}`}
-            icon={<Users className="h-3.5 w-3.5" />}
-          />
-          <MetaCard label="Revenue" value={company.annualRevenue || "Unavailable"} />
-          <MetaCard label="Locations" value={String(company.locationCount || 1)} />
-          <MetaCard label="Growth stage" value={company.growthStage.replace("_", " ")} />
-          <MetaCard
-            label="Google reviews"
-            value={
-              company.googleReviewCount
-                ? `${company.googleReviewCount} · ${company.googleReviewRating}★`
-                : "Not available"
-            }
-          />
-          <MetaCard label="Discovered" value={formatDate(source.discoveredAt)} />
-        </section>
-
-        <section className="rounded-xl border border-zinc-200 bg-white p-4">
-          <h3 className="text-sm font-semibold text-zinc-900">Key contact</h3>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <MetaCard label="Name" value={contact.fullName} />
-            <MetaCard label="Title" value={contact.jobTitle} />
-            <MetaCard label="Department" value={contact.department || "—"} />
-            <MetaCard label="Role" value={contact.decisionMakerRole || "—"} />
-            <MetaCard label="Email" value={contact.email || "Not available"} />
-            <MetaCard label="Source reference" value={source.name} />
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-zinc-200 bg-white p-4">
-          <h3 className="text-sm font-semibold text-zinc-900">Services & challenges</h3>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {company.servicesOffered.map((s) => (
-              <span
-                key={s}
-                className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs text-zinc-700"
-              >
-                {s}
-              </span>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <ResearchCard title="Company snapshot">
+          <ul className="columns-1 gap-x-6 space-y-1.5 text-sm sm:columns-2">
+            {companyFacts.map((fact) => (
+              <FactBullet key={fact.label} label={fact.label} value={fact.value} />
             ))}
-          </div>
-          {(company.challenges || []).length > 0 && (
-            <ul className="mt-3 space-y-1 text-sm text-zinc-600">
-              {company.challenges!.map((c) => (
-                <li key={c}>• {c}</li>
+          </ul>
+        </ResearchCard>
+
+        <ResearchCard title="Key contact">
+          <ul className="space-y-1.5 text-sm">
+            {contactFacts.map((fact) => (
+              <FactBullet key={fact.label} label={fact.label} value={fact.value} />
+            ))}
+          </ul>
+        </ResearchCard>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-3">
+        <ResearchCard title="Services & challenges">
+          {company.servicesOffered.length > 0 && (
+            <ul className="mb-3 space-y-1 text-sm text-zinc-700">
+              {company.servicesOffered.map((s) => (
+                <li key={s} className="flex gap-2">
+                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-teal-600" />
+                  <span>{s}</span>
+                </li>
               ))}
             </ul>
           )}
-        </section>
+          {(company.challenges || []).length > 0 && (
+            <div>
+              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+                Challenges
+              </div>
+              <ul className="space-y-1 text-sm text-zinc-600">
+                {company.challenges!.map((c) => (
+                  <li key={c} className="flex gap-2">
+                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-amber-500" />
+                    <span>{c}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </ResearchCard>
 
-        {(company.websitePages || []).length > 0 && (
-          <section className="rounded-xl border border-zinc-200 bg-white p-4">
-            <h3 className="text-sm font-semibold text-zinc-900">Relevant website pages</h3>
-            <div className="mt-3 space-y-2">
+        <ResearchCard title="Relevant website pages">
+          {(company.websitePages || []).length > 0 ? (
+            <ul className="space-y-1.5 text-sm">
               {company.websitePages!.map((page) => (
-                <a
-                  key={page.url}
-                  href={page.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
-                >
-                  <span>{page.label}</span>
-                  <ExternalLink className="h-3.5 w-3.5 text-zinc-400" />
-                </a>
+                <li key={page.url}>
+                  <a
+                    href={page.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group flex cursor-pointer items-center justify-between gap-2 py-0.5 text-zinc-700 hover:text-teal-700"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="mt-0.5 h-1 w-1 shrink-0 rounded-full bg-zinc-400 group-hover:bg-teal-600" />
+                      <span className="truncate underline-offset-2 group-hover:underline">
+                        {page.label}
+                      </span>
+                    </span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-zinc-400 group-hover:text-teal-600" />
+                  </a>
+                </li>
               ))}
-            </div>
-          </section>
-        )}
+            </ul>
+          ) : (
+            <p className="text-sm text-zinc-500">No website pages captured for this lead.</p>
+          )}
+        </ResearchCard>
 
-        {(company.technologies || []).length > 0 && (
-          <section className="rounded-xl border border-zinc-200 bg-white p-4">
-            <h3 className="text-sm font-semibold text-zinc-900">Technology signals</h3>
-            <div className="mt-3 flex flex-wrap gap-1.5">
+        <ResearchCard title="Technology signals">
+          {(company.technologies || []).length > 0 ? (
+            <ul className="space-y-1 text-sm text-zinc-700">
               {company.technologies!.map((t) => (
-                <span
-                  key={t}
-                  className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs text-zinc-700"
-                >
-                  {t}
-                </span>
+                <li key={t} className="flex gap-2">
+                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-violet-500" />
+                  <span>{t}</span>
+                </li>
               ))}
-            </div>
-          </section>
-        )}
+            </ul>
+          ) : (
+            <p className="text-sm text-zinc-500">No technology signals captured.</p>
+          )}
+        </ResearchCard>
       </div>
     </div>
   );
 }
 
-function MetaCard({
-  label,
-  value,
-  icon,
+function ResearchCard({
+  title,
+  children,
 }: {
-  label: string;
-  value: string;
-  icon?: React.ReactNode;
+  title: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2.5">
-      <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
-        {icon}
-        {label}
-      </div>
-      <div className="mt-1 text-sm font-medium capitalize text-zinc-800">{value}</div>
-    </div>
+    <section className="bento-tile p-4">
+      <h3 className="mb-3 text-sm font-semibold text-zinc-900">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function FactBullet({ label, value }: { label: string; value: string }) {
+  return (
+    <li className="break-inside-avoid flex gap-2 text-zinc-700">
+      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
+      <span>
+        <span className="text-zinc-500">{label}: </span>
+        <span className="font-medium capitalize text-zinc-800">{value}</span>
+      </span>
+    </li>
   );
 }

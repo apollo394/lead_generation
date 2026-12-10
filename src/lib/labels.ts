@@ -36,7 +36,7 @@ export const verificationLabels: Record<
     className: "bg-amber-50 text-amber-700 border-amber-200",
   },
   in_review: {
-    label: "In Review",
+    label: "Manual Verification",
     className: "bg-sky-50 text-sky-700 border-sky-200",
   },
   verified: {

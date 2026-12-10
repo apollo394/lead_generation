@@ -19,8 +19,6 @@ interface LeadStore {
   icpProfiles: IcpProfile[];
   activeIcpId: string;
   activeFilters: IcpFilter[];
-  hydrated: boolean;
-  setHydrated: (v: boolean) => void;
   resetDemoData: () => void;
   setActiveFilters: (filters: IcpFilter[]) => void;
   saveIcpProfile: (profile: Omit<IcpProfile, "id" | "createdAt" | "updatedAt"> & { id?: string }) => void;
@@ -78,8 +76,6 @@ export const useLeadStore = create<LeadStore>()(
       icpProfiles: mockIcpProfiles,
       activeIcpId: "icp_default",
       activeFilters: mockIcpProfiles[0].filters,
-      hydrated: false,
-      setHydrated: (v) => set({ hydrated: v }),
       resetDemoData: () =>
         set({
           leads: mockLeads,
@@ -182,7 +178,7 @@ export const useLeadStore = create<LeadStore>()(
                 ...lead.verification,
                 status: "verified",
                 reviewedAt: new Date().toISOString(),
-                reviewedBy: "Demo User",
+                reviewedBy: "Alex Rivera",
               },
               outreachStatus:
                 lead.outreachStatus === "not_contacted" ? "not_contacted" : lead.outreachStatus,
@@ -201,7 +197,7 @@ export const useLeadStore = create<LeadStore>()(
                 status: "rejected",
                 rejectionReason: reason,
                 reviewedAt: new Date().toISOString(),
-                reviewedBy: "Demo User",
+                reviewedBy: "Alex Rivera",
               },
             },
             "rejected",
@@ -376,10 +372,14 @@ export const useLeadStore = create<LeadStore>()(
         ),
     }),
     {
-      name: "simpli-lead-gen-poc",
-      onRehydrateStorage: () => (state) => {
-        state?.setHydrated(true);
-      },
+      // Bump key so clients pick up the slim demo dataset instead of old localStorage.
+      name: "simpli-lead-gen-poc-v2",
+      partialize: (state) => ({
+        leads: state.leads,
+        icpProfiles: state.icpProfiles,
+        activeIcpId: state.activeIcpId,
+        activeFilters: state.activeFilters,
+      }),
     }
   )
 );

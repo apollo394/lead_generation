@@ -1,6 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {
+  BellRing,
+  FilePenLine,
+  MailCheck,
+  MessageSquareReply,
+  Send,
+  type LucideIcon,
+} from "lucide-react";
 import { EmailComposer } from "@/components/outreach/email-composer";
 import { OutreachBadge, VerificationBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -46,8 +54,8 @@ export default function OutreachPage() {
   };
 
   return (
-    <div className="scrollbar-thin h-full overflow-y-auto">
-      <header className="border-b border-zinc-200 bg-white px-6 py-4">
+    <div className="scrollbar-thin flex h-full flex-col gap-3 overflow-y-auto">
+      <header className="bento-tile shrink-0 px-5 py-4">
         <div className="text-xs font-medium uppercase tracking-[0.08em] text-teal-700">
           Step 3 · Human-controlled outreach
         </div>
@@ -60,21 +68,46 @@ export default function OutreachPage() {
         </p>
       </header>
 
-      <div className="px-6 py-4">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          <Kpi label="Ready for outreach" value={kpis.ready} />
-          <Kpi label="Drafts prepared" value={kpis.drafts} />
-          <Kpi label="Outreach completed" value={kpis.contacted} />
-          <Kpi label="Follow-ups due" value={kpis.followUps} />
-          <Kpi label="Responses recorded" value={kpis.responses} />
-        </div>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+        <Kpi
+          label="Ready for outreach"
+          hint="Verified, not yet contacted"
+          value={kpis.ready}
+          icon={Send}
+          iconWrap="bg-indigo-50 border-indigo-100 text-indigo-600"
+        />
+        <Kpi
+          label="Drafts prepared"
+          hint="Saved email drafts"
+          value={kpis.drafts}
+          icon={FilePenLine}
+          iconWrap="bg-sky-50 border-sky-100 text-sky-600"
+        />
+        <Kpi
+          label="Outreach completed"
+          hint="Manually contacted"
+          value={kpis.contacted}
+          icon={MailCheck}
+          iconWrap="bg-teal-50 border-teal-100 text-teal-700"
+        />
+        <Kpi
+          label="Follow-ups due"
+          hint="Needs your attention"
+          value={kpis.followUps}
+          icon={BellRing}
+          iconWrap="bg-amber-50 border-amber-100 text-amber-600"
+        />
+        <Kpi
+          label="Responses recorded"
+          hint="Replies logged"
+          value={kpis.responses}
+          icon={MessageSquareReply}
+          iconWrap="bg-emerald-50 border-emerald-100 text-emerald-600"
+        />
       </div>
 
-      {/* Ruler: scroll target — workspace sticks here after KPIs leave */}
-      <div className="mx-6 border-t border-zinc-200" aria-hidden />
-
-      <div className="sticky top-0 z-10 grid h-full min-h-0 grid-cols-1 gap-4 bg-[var(--background)] px-6 py-4 xl:grid-cols-[1.1fr_0.9fr]">
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <div className="sticky top-0 z-10 grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-[1.1fr_0.9fr]">
+        <div className="bento-tile flex min-h-0 flex-col overflow-hidden">
           <div className="shrink-0 border-b border-zinc-200 px-4 py-3">
             <Input
               placeholder="Search verified leads…"
@@ -155,7 +188,7 @@ export default function OutreachPage() {
           {selected ? (
             <EmailComposer lead={selected} />
           ) : (
-            <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center text-sm text-zinc-500">
+            <div className="bento-tile border-dashed px-6 py-16 text-center text-sm text-zinc-500">
               Select a verified lead to prepare outreach.
             </div>
           )}
@@ -165,11 +198,35 @@ export default function OutreachPage() {
   );
 }
 
-function Kpi({ label, value }: { label: string; value: number }) {
+function Kpi({
+  label,
+  hint,
+  value,
+  icon: Icon,
+  iconWrap,
+}: {
+  label: string;
+  hint: string;
+  value: number;
+  icon: LucideIcon;
+  iconWrap: string;
+}) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="text-xs text-zinc-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900">{value}</div>
+    <div className="bento-tile p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-sm font-medium text-zinc-600">{label}</div>
+          <div className="mt-1.5 text-3xl font-semibold tracking-tight tabular-nums text-zinc-900">
+            {value}
+          </div>
+          <div className="mt-1.5 text-xs text-zinc-500">{hint}</div>
+        </div>
+        <div
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${iconWrap}`}
+        >
+          <Icon className="h-6 w-6" strokeWidth={2} />
+        </div>
+      </div>
     </div>
   );
 }

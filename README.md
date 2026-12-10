@@ -37,6 +37,6 @@ Next.js App Router · TypeScript · Tailwind CSS 4 · Radix UI · Zustand · Tan
 
 ## Demo data
 
-~40 interconnected sample leads persist in `localStorage`. Reset anytime from **Settings & Integrations**.
+A slim, prioritized set of ~11 sample leads (covering each key status/source) persists in `localStorage`. Reset anytime from **Settings & Integrations** → Reset sample data.
 # poc_simplicreative
 # lead_generation

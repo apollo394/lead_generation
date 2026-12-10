@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   flexRender,
@@ -11,6 +11,7 @@ import {
   useReactTable,
   type ColumnDef,
   type SortingState,
+  type Table,
   type VisibilityState,
 } from "@tanstack/react-table";
 import {
@@ -24,13 +25,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { SelectMenu } from "@/components/ui/select-menu";
 import {
   QualificationBadge,
   ScorePill,
   SourceBadge,
   VerificationBadge,
 } from "@/components/shared/status-badge";
-import { downloadCsv, formatDate } from "@/lib/utils";
+import { cn, downloadCsv, formatDate } from "@/lib/utils";
 import { useLeadStore } from "@/store/lead-store";
 import type { Lead } from "@/types";
 import { LeadQuickView } from "./lead-quick-view";
@@ -82,8 +84,8 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
         header: "Company",
         cell: ({ row }) => (
           <div>
-            <div className="font-medium text-zinc-900">{row.original.company.name}</div>
-            <div className="text-xs text-zinc-500">{row.original.company.industry}</div>
+            <div className="text-[15px] font-medium text-zinc-900">{row.original.company.name}</div>
+            <div className="text-sm text-zinc-500">{row.original.company.industry}</div>
           </div>
         ),
       },
@@ -93,8 +95,8 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
         accessorFn: (row) => row.contact.fullName,
         cell: ({ row }) => (
           <div>
-            <div className="text-sm text-zinc-900">{row.original.contact.fullName}</div>
-            <div className="text-xs text-zinc-500">{row.original.contact.jobTitle}</div>
+            <div className="text-[15px] text-zinc-900">{row.original.contact.fullName}</div>
+            <div className="text-sm text-zinc-500">{row.original.contact.jobTitle}</div>
           </div>
         ),
       },
@@ -104,7 +106,7 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
         accessorFn: (row) =>
           `${row.company.location.city}, ${row.company.location.state || row.company.location.country}`,
         cell: ({ getValue }) => (
-          <span className="text-sm text-zinc-600">{String(getValue())}</span>
+          <span className="text-[15px] text-zinc-600">{String(getValue())}</span>
         ),
       },
       {
@@ -229,7 +231,7 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <div className="bento-tile">
       <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-4 py-3">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-zinc-400" />
@@ -240,53 +242,34 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
             onChange={(e) => setGlobalFilter(e.target.value)}
           />
         </div>
-        <select
-          className="h-9 rounded-md border border-zinc-200 bg-white px-2 text-sm"
+        <SelectMenu
           value={sourceFilter}
-          onChange={(e) => setSourceFilter(e.target.value)}
-        >
-          <option value="all">All sources</option>
-          <option value="apollo">Apollo</option>
-          <option value="google_business">Google Business</option>
-          <option value="phantombuster">PhantomBuster</option>
-          <option value="hunter">Hunter</option>
-          <option value="public_directory">Public Directory</option>
-          <option value="manual">Manual</option>
-        </select>
-        <select
-          className="h-9 rounded-md border border-zinc-200 bg-white px-2 text-sm"
+          onChange={setSourceFilter}
+          className="w-[160px]"
+          options={[
+            { value: "all", label: "All sources" },
+            { value: "apollo", label: "Apollo" },
+            { value: "google_business", label: "Google Business" },
+            { value: "phantombuster", label: "PhantomBuster" },
+            { value: "hunter", label: "Hunter" },
+            { value: "public_directory", label: "Public Directory" },
+            { value: "manual", label: "Manual" },
+          ]}
+        />
+        <SelectMenu
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="all">All statuses</option>
-          <option value="pending_verification">Pending</option>
-          <option value="in_review">In review</option>
-          <option value="verified">Verified</option>
-          <option value="rejected">Rejected</option>
-          <option value="needs_more_information">Needs info</option>
-        </select>
-        <details className="relative">
-          <summary className="flex h-9 cursor-pointer list-none items-center gap-1 rounded-md border border-zinc-200 bg-white px-3 text-sm text-zinc-700">
-            Columns <ChevronDown className="h-3.5 w-3.5" />
-          </summary>
-          <div className="absolute right-0 z-20 mt-1 w-44 rounded-lg border border-zinc-200 bg-white p-2 shadow-lg">
-            {table
-              .getAllColumns()
-              .filter((c) => c.getCanHide())
-              .map((column) => (
-                <label
-                  key={column.id}
-                  className="flex items-center gap-2 rounded px-2 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50"
-                >
-                  <Checkbox
-                    checked={column.getIsVisible()}
-                    onCheckedChange={(v) => column.toggleVisibility(!!v)}
-                  />
-                  {column.id}
-                </label>
-              ))}
-          </div>
-        </details>
+          onChange={setStatusFilter}
+          className="w-[160px]"
+          options={[
+            { value: "all", label: "All statuses" },
+            { value: "pending_verification", label: "Pending" },
+            { value: "in_review", label: "Manual verification" },
+            { value: "verified", label: "Verified" },
+            { value: "rejected", label: "Rejected" },
+            { value: "needs_more_information", label: "Needs info" },
+          ]}
+        />
+        <ColumnsMenu table={table} />
         <Button variant="outline" size="sm" onClick={exportSelected}>
           <Download className="h-3.5 w-3.5" />
           CSV
@@ -305,8 +288,8 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[980px] text-left text-sm">
-          <thead className="border-b border-zinc-200 bg-zinc-50/80 text-xs uppercase tracking-wide text-zinc-500">
+        <table className="w-full min-w-[980px] text-left text-[15px]">
+          <thead className="border-b border-zinc-200 bg-zinc-50/80 text-sm uppercase tracking-wide text-zinc-500">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((header) => (
@@ -378,6 +361,51 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
       </div>
 
       <LeadQuickView lead={quickLead} open={!!quickLead} onClose={() => setQuickViewId(null)} />
+    </div>
+  );
+}
+
+function ColumnsMenu({ table }: { table: Table<Lead> }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 text-sm text-zinc-800 shadow-sm transition-colors hover:bg-zinc-50"
+      >
+        Columns
+        <ChevronDown className={cn("h-3.5 w-3.5 text-zinc-400 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="absolute right-0 z-50 mt-1 w-48 rounded-lg border border-zinc-200 bg-white p-2 shadow-lg">
+          {table
+            .getAllColumns()
+            .filter((c) => c.getCanHide())
+            .map((column) => (
+              <label
+                key={column.id}
+                className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
+              >
+                <Checkbox
+                  checked={column.getIsVisible()}
+                  onCheckedChange={(v) => column.toggleVisibility(!!v)}
+                />
+                {column.id}
+              </label>
+            ))}
+        </div>
+      )}
     </div>
   );
 }

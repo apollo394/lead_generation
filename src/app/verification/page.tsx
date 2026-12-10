@@ -2,6 +2,9 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { VerificationBadge } from "@/components/shared/status-badge";
 import { LeadProfilePanel } from "@/components/verification/lead-profile-panel";
 import { VerificationActions } from "@/components/verification/verification-actions";
 import { VerificationQueue } from "@/components/verification/verification-queue";
@@ -53,8 +56,8 @@ function VerificationWorkspace() {
   const index = selected ? queue.findIndex((l) => l.id === selected.id) : -1;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
-      <header className="shrink-0 border-b border-zinc-200 bg-white px-6 py-3">
+    <div className="flex h-full flex-col gap-3 overflow-hidden">
+      <header className="bento-tile shrink-0 px-5 py-4">
         <div className="text-xs font-medium uppercase tracking-[0.08em] text-teal-700">
           Step 2 · Human verification
         </div>
@@ -67,14 +70,14 @@ function VerificationWorkspace() {
               Inspect evidence, research intelligence, and decide who is worth contacting.
             </p>
           </div>
-          <div className="text-xs text-zinc-500">
-            {queue.length} in current queue · highest-priority screen
+          <div className="rounded-lg bg-zinc-50 px-3 py-1.5 text-xs text-zinc-500">
+            {queue.length} in current queue
           </div>
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)_360px]">
-        <div className="min-h-0 overflow-hidden border-b border-zinc-200 lg:border-b-0">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="bento-tile min-h-0 overflow-hidden lg:h-full">
           <VerificationQueue
             leads={queue}
             selectedId={selected?.id}
@@ -86,30 +89,62 @@ function VerificationWorkspace() {
           />
         </div>
 
-        <div className="min-h-0 overflow-hidden border-b border-zinc-200 lg:border-b-0">
+        <div className="scrollbar-thin min-h-0 overflow-y-auto">
           {selected ? (
-            <LeadProfilePanel lead={selected} />
-          ) : (
-            <div className="flex h-full items-center justify-center p-8 text-sm text-zinc-500">
-              Select a lead from the verification queue to begin research.
-            </div>
-          )}
-        </div>
+            <div className="flex flex-col gap-3 pb-1">
+              {/* Opaque canvas-coloured wrapper so scrolled content never shows behind the sticky title */}
+              <div className="sticky top-0 z-30 bg-[var(--background)]">
+              <div className="bento-tile flex h-14 items-center justify-between gap-3 border-teal-200 bg-teal-50 px-5 shadow-[inset_4px_0_0_0_#0f766e,0_8px_24px_rgba(15,118,110,0.10)]">
+                <div className="min-w-0 pl-1">
+                  <div className="truncate text-[15px] font-semibold text-teal-950">
+                    {selected.company.name}
+                  </div>
+                  <div className="truncate text-xs text-teal-800/70">
+                    {selected.contact.fullName} · {selected.contact.jobTitle}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <VerificationBadge status={selected.verification.status} />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={index <= 0}
+                    onClick={() => index > 0 && setSelectedId(queue[index - 1].id)}
+                  >
+                    <ChevronLeft className="h-4 w-4" /> Prev
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={!(index >= 0 && index < queue.length - 1)}
+                    onClick={() =>
+                      index >= 0 &&
+                      index < queue.length - 1 &&
+                      setSelectedId(queue[index + 1].id)
+                    }
+                  >
+                    Next <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+              </div>
 
-        <div className="min-h-0 overflow-hidden">
-          {selected ? (
-            <VerificationActions
-              lead={selected}
-              hasPrev={index > 0}
-              hasNext={index >= 0 && index < queue.length - 1}
-              onPrev={() => index > 0 && setSelectedId(queue[index - 1].id)}
-              onNext={() =>
-                index >= 0 && index < queue.length - 1 && setSelectedId(queue[index + 1].id)
-              }
-            />
+              <LeadProfilePanel lead={selected} />
+
+              <VerificationActions
+                lead={selected}
+                layout="stacked"
+                hasPrev={index > 0}
+                hasNext={index >= 0 && index < queue.length - 1}
+                onPrev={() => index > 0 && setSelectedId(queue[index - 1].id)}
+                onNext={() =>
+                  index >= 0 && index < queue.length - 1 && setSelectedId(queue[index + 1].id)
+                }
+              />
+            </div>
           ) : (
-            <div className="flex h-full items-center justify-center p-8 text-sm text-zinc-500">
-              Verification actions will appear here.
+            <div className="bento-tile flex h-full items-center justify-center p-8 text-sm text-zinc-500">
+              Select a lead from the verification queue to begin research.
             </div>
           )}
         </div>
@@ -122,7 +157,7 @@ export default function VerificationPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-full items-center justify-center text-sm text-zinc-500">
+        <div className="bento-tile flex h-full items-center justify-center text-sm text-zinc-500">
           Loading verification workspace…
         </div>
       }

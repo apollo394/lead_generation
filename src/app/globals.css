@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f7f5;
+  --background: #f0efeb;
   --foreground: #18181b;
   --card: #ffffff;
   --card-foreground: #18181b;
@@ -13,7 +13,9 @@
   --sidebar: #ffffff;
   --sidebar-foreground: #3f3f46;
   --ring: #0f766e;
-  --radius: 0.625rem;
+  --radius: 1rem;
+  --bento-gap: 0.75rem;
+  --bento-shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px rgba(24, 24, 27, 0.04);
 }
 
 @theme inline {
@@ -66,4 +68,38 @@ body {
 
 .focus-ring:focus-visible {
   box-shadow: 0 0 0 2px white, 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+a,
+button,
+summary,
+[role="button"],
+input[type="checkbox"],
+input[type="radio"],
+select,
+label[for] {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Bento tiles: separated modules on the soft canvas.
+   Kept in the components layer so Tailwind utilities (bg-*, border-*) can override them. */
+@layer components {
+  .bento-tile {
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--bento-shadow);
+  }
+
+  .bento-tile-muted {
+    border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, white 72%, var(--background));
+    box-shadow: none;
+  }
 }

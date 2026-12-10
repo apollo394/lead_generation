@@ -85,52 +85,52 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
       <ChartCard title="Discovery over time" subtitle="Last 14 days">
-        <ResponsiveContainer width="100%" height={180}>
+        <ResponsiveContainer width="100%" height={200}>
           <BarChart data={discoveryByDay}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 10, fill: "#a1a1aa" }}
+              tick={{ fontSize: 12, fill: "#71717a" }}
               axisLine={false}
               tickLine={false}
               interval={2}
             />
             <YAxis
               allowDecimals={false}
-              tick={{ fontSize: 10, fill: "#a1a1aa" }}
+              tick={{ fontSize: 12, fill: "#71717a" }}
               axisLine={false}
               tickLine={false}
-              width={24}
+              width={28}
             />
-            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 12 }} />
+            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 }} />
             <Bar dataKey="value" fill="#0f766e" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
 
       <ChartCard title="Leads by source" subtitle="Provider attribution">
-        <ResponsiveContainer width="100%" height={180}>
+        <ResponsiveContainer width="100%" height={200}>
           <PieChart>
             <Pie
               data={bySource}
               dataKey="value"
               nameKey="name"
-              innerRadius={42}
-              outerRadius={68}
+              innerRadius={48}
+              outerRadius={76}
               paddingAngle={2}
             >
               {bySource.map((_, i) => (
                 <Cell key={i} fill={COLORS[i % COLORS.length]} />
               ))}
             </Pie>
-            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 12 }} />
+            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 }} />
           </PieChart>
         </ResponsiveContainer>
         <div className="mt-1 flex flex-wrap gap-2">
           {bySource.map((s, i) => (
-            <div key={s.name} className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+            <div key={s.name} className="flex items-center gap-1.5 text-xs text-zinc-600">
               <span
-                className="h-2 w-2 rounded-full"
+                className="h-2.5 w-2.5 rounded-full"
                 style={{ background: COLORS[i % COLORS.length] }}
               />
               {s.name}
@@ -140,42 +140,42 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
       </ChartCard>
 
       <ChartCard title="Qualification mix" subtitle="ICP match labels">
-        <ResponsiveContainer width="100%" height={180}>
+        <ResponsiveContainer width="100%" height={200}>
           <BarChart data={byQual}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 10, fill: "#a1a1aa" }}
+              tick={{ fontSize: 12, fill: "#71717a" }}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
               allowDecimals={false}
-              tick={{ fontSize: 10, fill: "#a1a1aa" }}
+              tick={{ fontSize: 12, fill: "#71717a" }}
               axisLine={false}
               tickLine={false}
-              width={24}
+              width={28}
             />
-            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 12 }} />
+            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 }} />
             <Bar dataKey="value" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
 
       <ChartCard title="Top industries" subtitle="Current pipeline">
-        <ResponsiveContainer width="100%" height={180}>
+        <ResponsiveContainer width="100%" height={200}>
           <BarChart data={byIndustry} layout="vertical" margin={{ left: 8, right: 8 }}>
             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f4f4f5" />
             <XAxis type="number" allowDecimals={false} hide />
             <YAxis
               type="category"
               dataKey="name"
-              width={92}
-              tick={{ fontSize: 10, fill: "#71717a" }}
+              width={104}
+              tick={{ fontSize: 12, fill: "#52525b" }}
               axisLine={false}
               tickLine={false}
             />
-            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 12 }} />
+            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 }} />
             <Bar dataKey="value" fill="#0f766e" radius={[0, 4, 4, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -194,10 +194,10 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <div className="bento-tile p-5">
       <div className="mb-3">
-        <div className="text-sm font-medium text-zinc-900">{title}</div>
-        <div className="text-xs text-zinc-400">{subtitle}</div>
+        <div className="text-base font-semibold text-zinc-900">{title}</div>
+        <div className="text-sm text-zinc-500">{subtitle}</div>
       </div>
       {children}
     </div>

@@ -41,7 +41,7 @@ export function IntelligencePanel({ lead }: { lead: Lead }) {
           : "Intelligence distinguishes observed evidence from inferred opportunities."}
       </div>
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-3">
+      <div className="bento-tile p-3">
         <div className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Overview</div>
         <p className="mt-2 text-sm leading-relaxed text-zinc-700">{intelligence.overview}</p>
         {intelligence.targetAudience && (
@@ -87,7 +87,7 @@ function InsightGroup({
   const [open, setOpen] = useState(true);
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white">
+    <div className="bento-tile">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

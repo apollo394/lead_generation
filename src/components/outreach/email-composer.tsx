@@ -5,6 +5,7 @@ import {
   Check,
   ClipboardCopy,
   ExternalLink,
+  Eye,
   Loader2,
   RefreshCw,
   Save,
@@ -12,7 +13,15 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   buildSuggestedDraft,
   emailTemplates,
@@ -123,8 +132,8 @@ export function EmailComposer({ lead }: { lead: Lead }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border border-zinc-200 bg-white p-4">
+    <div className="space-y-3">
+      <div className="bento-tile p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-zinc-900">Personalized outreach draft</h3>
@@ -132,17 +141,14 @@ export function EmailComposer({ lead }: { lead: Lead }) {
               AI suggests — you edit, copy, and send manually. No autonomous sending.
             </p>
           </div>
-          <select
-            className="h-8 rounded-md border border-zinc-200 bg-white px-2 text-xs"
+          <SelectMenu
             value={templateId}
-            onChange={(e) => applyTemplate(e.target.value)}
-          >
-            {emailTemplates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+            onChange={applyTemplate}
+            size="sm"
+            align="right"
+            className="w-[200px]"
+            options={emailTemplates.map((t) => ({ value: t.id, label: t.name }))}
+          />
         </div>
 
         <div className="mb-3 grid gap-2 rounded-lg border border-teal-100 bg-teal-50/50 p-3 text-xs text-teal-900">
@@ -176,58 +182,58 @@ export function EmailComposer({ lead }: { lead: Lead }) {
           </div>
           <div>
             <label className="mb-1 block text-xs text-zinc-500">Email body</label>
-            {preview ? (
-              <div className="min-h-[220px] whitespace-pre-wrap rounded-md border border-zinc-200 bg-zinc-50 p-3 text-sm leading-relaxed text-zinc-700">
-                {body}
+            <Textarea
+              className="min-h-[220px]"
+              value={body}
+              onChange={(e) => {
+                setBody(e.target.value);
+                setDraftSaved(false);
+              }}
+              disabled={regenerating}
+            />
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" onClick={handleSaveDraft} disabled={regenerating}>
+                  {draftSaved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
+                  {draftSaved ? "Draft saved" : "Draft"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={handleRegenerateWithAi}
+                  disabled={regenerating}
+                  title="Regenerates structure and wording — keeps the same lead context."
+                >
+                  {regenerating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
+                  {regenerating ? "Regenerating…" : "Regenerate with AI"}
+                </Button>
               </div>
-            ) : (
-              <Textarea
-                className="min-h-[220px]"
-                value={body}
-                onChange={(e) => {
-                  setBody(e.target.value);
-                  setDraftSaved(false);
-                }}
-                disabled={regenerating}
-              />
-            )}
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={handleSaveDraft} disabled={regenerating}>
-                {draftSaved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
-                {draftSaved ? "Draft saved" : "Draft"}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={handleRegenerateWithAi}
-                disabled={regenerating}
-              >
-                {regenerating ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-3.5 w-3.5" />
-                )}
-                {regenerating ? "Regenerating…" : "Regenerate with AI"}
-              </Button>
-              <p className="text-[11px] text-zinc-400">
-                Regenerates structure and wording — keeps the same lead context.
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="secondary" onClick={copyEmail}>
+                  {copied === "email" ? (
+                    <Check className="h-3.5 w-3.5" />
+                  ) : (
+                    <ClipboardCopy className="h-3.5 w-3.5" />
+                  )}
+                  {copied === "email" ? "Copied" : "Copy email"}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setPreview(true)}>
+                  <Eye className="h-3.5 w-3.5" /> Preview
+                </Button>
+              </div>
             </div>
+            <p className="mt-2 text-[11px] text-zinc-400">
+              Regenerate with AI refreshes structure and wording while keeping the same lead context.
+            </p>
           </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={copyEmail}>
-            {copied === "email" ? <Check className="h-3.5 w-3.5" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
-            {copied === "email" ? "Copied" : "Copy email"}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setPreview((v) => !v)}>
-            {preview ? "Edit" : "Preview"}
-          </Button>
         </div>
       </div>
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-4">
+      <div className="bento-tile p-4">
         <h3 className="text-sm font-semibold text-zinc-900">Manual outreach actions</h3>
         <p className="mt-1 text-xs text-zinc-500">
           LinkedIn and email sending stay outside this POC. Use links and copy actions instead.
@@ -271,7 +277,7 @@ export function EmailComposer({ lead }: { lead: Lead }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-zinc-200 bg-white p-4">
+        <div className="bento-tile p-4">
           <h3 className="text-sm font-semibold text-zinc-900">Follow-up</h3>
           <div className="mt-3 space-y-2">
             <Input
@@ -304,7 +310,7 @@ export function EmailComposer({ lead }: { lead: Lead }) {
           </div>
         </div>
 
-        <div className="rounded-xl border border-zinc-200 bg-white p-4">
+        <div className="bento-tile p-4">
           <h3 className="text-sm font-semibold text-zinc-900">Record response</h3>
           <div className="mt-3 space-y-2">
             <Textarea
@@ -326,7 +332,7 @@ export function EmailComposer({ lead }: { lead: Lead }) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-4">
+      <div className="bento-tile p-4">
         <h3 className="text-sm font-semibold text-zinc-900">Activity history</h3>
         <ul className="mt-3 space-y-2">
           {lead.activities.slice(0, 8).map((activity) => (
@@ -342,6 +348,69 @@ export function EmailComposer({ lead }: { lead: Lead }) {
           ))}
         </ul>
       </div>
+
+      <Dialog open={preview} onOpenChange={setPreview}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Email preview</DialogTitle>
+            <DialogDescription>
+              Review the full email and edit it here — changes sync with the composer.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <div>
+              <label className="mb-1 block text-xs text-zinc-500">To</label>
+              <Input
+                value={recipient}
+                onChange={(e) => {
+                  setRecipient(e.target.value);
+                  setDraftSaved(false);
+                }}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-zinc-500">Subject</label>
+              <Input
+                value={subject}
+                onChange={(e) => {
+                  setSubject(e.target.value);
+                  setDraftSaved(false);
+                }}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-zinc-500">Email body</label>
+              <Textarea
+                className="scrollbar-thin h-[min(46vh,360px)] resize-none leading-relaxed"
+                value={body}
+                onChange={(e) => {
+                  setBody(e.target.value);
+                  setDraftSaved(false);
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+            <Button size="sm" variant="secondary" onClick={copyEmail}>
+              {copied === "email" ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <ClipboardCopy className="h-3.5 w-3.5" />
+              )}
+              {copied === "email" ? "Copied" : "Copy email"}
+            </Button>
+            <Button size="sm" variant="outline" onClick={handleSaveDraft}>
+              {draftSaved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
+              {draftSaved ? "Draft saved" : "Save draft"}
+            </Button>
+            <Button size="sm" onClick={() => setPreview(false)}>
+              Done
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { categoryLabels, icpFieldCatalog } from "@/config/icp-fields";
 import { estimateResultCount } from "@/services/qualification/filter-leads";
 import { useLeadStore } from "@/store/lead-store";
@@ -64,26 +65,23 @@ export function IcpBuilder() {
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <div className="bento-tile">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-900">ICP filter builder</h2>
-          <p className="text-xs text-zinc-500">
+          <h2 className="text-base font-semibold text-zinc-900">ICP filter builder</h2>
+          <p className="text-sm text-zinc-500">
             Define who is worth discovering — quality over volume.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            className="h-8 rounded-md border border-zinc-200 bg-white px-2 text-xs"
+          <SelectMenu
             value={activeIcpId}
-            onChange={(e) => setActiveIcp(e.target.value)}
-          >
-            {profiles.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            onChange={setActiveIcp}
+            size="sm"
+            className="w-[200px]"
+            options={profiles.map((p) => ({ value: p.id, label: p.name }))}
+            placeholder="Select ICP…"
+          />
           <div className="rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-medium text-teal-800">
             Est. results: {estimate}
           </div>
@@ -101,7 +99,7 @@ export function IcpBuilder() {
           if (categoryFilters.length === 0) return null;
           return (
             <div key={category}>
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
+              <div className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-500">
                 {categoryLabels[category]}
               </div>
               <div className="space-y-2">
@@ -114,8 +112,8 @@ export function IcpBuilder() {
                     >
                       <div className="mb-2 flex items-start justify-between gap-3">
                         <div>
-                          <div className="text-sm font-medium text-zinc-900">{filter.label}</div>
-                          <div className="text-xs text-zinc-500">{filter.description}</div>
+                          <div className="text-base font-medium text-zinc-900">{filter.label}</div>
+                          <div className="text-sm text-zinc-500">{filter.description}</div>
                         </div>
                         <button
                           type="button"
@@ -161,7 +159,7 @@ export function IcpBuilder() {
                                 key={option}
                                 type="button"
                                 onClick={() => toggleOption(filter, option)}
-                                className={`rounded-md border px-2 py-1 text-xs transition-colors ${
+                                className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-sm transition-colors ${
                                   selected
                                     ? "border-teal-700 bg-teal-700 text-white"
                                     : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
@@ -202,19 +200,18 @@ export function IcpBuilder() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-4">
-          <select
-            className="h-9 min-w-[220px] rounded-md border border-zinc-200 bg-white px-2 text-sm"
+        <div className="relative z-20 flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-4">
+          <SelectMenu
             value={addingKey}
-            onChange={(e) => setAddingKey(e.target.value as IcpFilterKey | "")}
-          >
-            <option value="">Add filter…</option>
-            {unusedFields.map((f) => (
-              <option key={f.key} value={f.key}>
-                {categoryLabels[f.category]} · {f.label}
-              </option>
-            ))}
-          </select>
+            placeholder="Add filter…"
+            placement="top"
+            className="w-[240px]"
+            onChange={(value) => setAddingKey(value as IcpFilterKey | "")}
+            options={unusedFields.map((f) => ({
+              value: f.key,
+              label: `${categoryLabels[f.category]} · ${f.label}`,
+            }))}
+          />
           <Button
             size="sm"
             variant="secondary"

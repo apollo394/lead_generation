@@ -57,26 +57,26 @@ function VerificationWorkspace() {
 
   return (
     <div className="flex h-full flex-col gap-3 overflow-hidden">
-      <header className="bento-tile shrink-0 px-5 py-4">
-        <div className="text-xs font-medium uppercase tracking-[0.08em] text-teal-700">
-          Step 2 · Human verification
-        </div>
-        <div className="mt-0.5 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight text-zinc-900">
+      <header className="bento-tile flex shrink-0 items-center justify-between gap-4 px-5 py-4">
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium uppercase tracking-[0.08em] text-teal-700">
+            Step 2 · Human verification
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1">
+            <h1 className="text-4xl font-semibold tracking-tight text-zinc-900">
               Lead Verification Workspace
             </h1>
-            <p className="text-sm text-zinc-500">
+            <p className="min-w-[260px] max-w-2xl flex-1 text-base leading-snug text-zinc-500">
               Inspect evidence, research intelligence, and decide who is worth contacting.
             </p>
           </div>
-          <div className="rounded-lg bg-zinc-50 px-3 py-1.5 text-xs text-zinc-500">
-            {queue.length} in current queue
-          </div>
+        </div>
+        <div className="shrink-0 self-center whitespace-nowrap rounded-lg bg-zinc-50 px-3 py-1.5 text-sm text-zinc-600">
+          <span className="font-semibold text-zinc-900">{queue.length}</span> in current queue
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="bento-tile min-h-0 overflow-hidden lg:h-full">
           <VerificationQueue
             leads={queue}
@@ -89,7 +89,7 @@ function VerificationWorkspace() {
           />
         </div>
 
-        <div className="scrollbar-thin min-h-0 overflow-y-auto">
+        <div className="scrollbar-none min-h-0 overflow-y-auto">
           {selected ? (
             <div className="flex flex-col gap-3 pb-1">
               {/* Opaque canvas-coloured wrapper so scrolled content never shows behind the sticky title */}

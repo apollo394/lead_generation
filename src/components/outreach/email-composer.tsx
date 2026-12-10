@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Eye,
   Loader2,
+  Mail,
   RefreshCw,
   Save,
   Sparkles,
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Textarea } from "@/components/ui/textarea";
+import { OutreachBadge } from "@/components/shared/status-badge";
 import {
   Dialog,
   DialogContent,
@@ -132,14 +134,38 @@ export function EmailComposer({ lead }: { lead: Lead }) {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="bento-tile p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-900">Personalized outreach draft</h3>
-            <p className="text-xs text-zinc-500">
-              AI suggests — you edit, copy, and send manually. No autonomous sending.
-            </p>
+    <div className="flex flex-col gap-3">
+      {/* Opaque canvas wrapper so scrolled content never shows behind the sticky lead bar */}
+      <div className="sticky top-0 z-20 -mb-3 bg-[var(--background)] pb-3">
+        <div className="bento-tile flex flex-wrap items-center justify-between gap-3 border-teal-200 bg-teal-50 px-5 py-3 shadow-[0_8px_24px_rgba(15,118,110,0.10)]">
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-700">
+              Preparing outreach for
+            </div>
+            <div className="text-lg font-semibold leading-tight text-teal-950">
+              {lead.company.name}
+            </div>
+            <div className="text-xs text-teal-900/70">
+              {lead.contact.fullName} · {lead.contact.jobTitle}
+              {lead.contact.email ? ` · ${lead.contact.email}` : ""}
+            </div>
+          </div>
+          <OutreachBadge status={lead.outreachStatus} />
+        </div>
+      </div>
+
+      <div className="bento-tile border-teal-200 p-5 shadow-[0_8px_24px_rgba(15,118,110,0.10)]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-teal-700">
+              <Mail className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-zinc-900">Personalized outreach draft</h3>
+              <p className="text-xs text-zinc-500">
+                AI suggests — you edit, copy, and send manually. No autonomous sending.
+              </p>
+            </div>
           </div>
           <SelectMenu
             value={templateId}
@@ -183,7 +209,7 @@ export function EmailComposer({ lead }: { lead: Lead }) {
           <div>
             <label className="mb-1 block text-xs text-zinc-500">Email body</label>
             <Textarea
-              className="min-h-[220px]"
+              className="min-h-[300px] text-[15px] leading-relaxed"
               value={body}
               onChange={(e) => {
                 setBody(e.target.value);
@@ -234,7 +260,7 @@ export function EmailComposer({ lead }: { lead: Lead }) {
       </div>
 
       <div className="bento-tile p-4">
-        <h3 className="text-sm font-semibold text-zinc-900">Manual outreach actions</h3>
+        <h3 className="text-base font-semibold text-zinc-900">Manual outreach actions</h3>
         <p className="mt-1 text-xs text-zinc-500">
           LinkedIn and email sending stay outside this POC. Use links and copy actions instead.
         </p>
@@ -276,9 +302,9 @@ export function EmailComposer({ lead }: { lead: Lead }) {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <div className="bento-tile p-4">
-          <h3 className="text-sm font-semibold text-zinc-900">Follow-up</h3>
+          <h3 className="text-base font-semibold text-zinc-900">Follow-up</h3>
           <div className="mt-3 space-y-2">
             <Input
               type="date"
@@ -311,7 +337,7 @@ export function EmailComposer({ lead }: { lead: Lead }) {
         </div>
 
         <div className="bento-tile p-4">
-          <h3 className="text-sm font-semibold text-zinc-900">Record response</h3>
+          <h3 className="text-base font-semibold text-zinc-900">Record response</h3>
           <div className="mt-3 space-y-2">
             <Textarea
               placeholder="What did they say?"
@@ -333,7 +359,7 @@ export function EmailComposer({ lead }: { lead: Lead }) {
       </div>
 
       <div className="bento-tile p-4">
-        <h3 className="text-sm font-semibold text-zinc-900">Activity history</h3>
+        <h3 className="text-base font-semibold text-zinc-900">Activity history</h3>
         <ul className="mt-3 space-y-2">
           {lead.activities.slice(0, 8).map((activity) => (
             <li

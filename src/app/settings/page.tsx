@@ -58,7 +58,7 @@ export default function SettingsPage() {
         </p>
       </header>
 
-      <div className="scrollbar-thin flex-1 space-y-3 overflow-y-auto">
+      <div className="scrollbar-none flex-1 space-y-3 overflow-y-auto">
         <section className="bento-tile p-5">
           <h2 className="text-sm font-semibold text-zinc-900">Sample data controls</h2>
           <p className="mt-1 text-sm text-zinc-500">

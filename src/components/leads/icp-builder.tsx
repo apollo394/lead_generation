@@ -91,7 +91,7 @@ export function IcpBuilder() {
         </div>
       </div>
 
-      <div className="space-y-4 p-4">
+      <div className="space-y-3 p-4">
         {(Object.keys(categoryLabels) as Array<keyof typeof categoryLabels>).map((category) => {
           const categoryFilters = filters.filter(
             (f) => icpFieldCatalog.find((c) => c.key === f.key)?.category === category
@@ -99,32 +99,35 @@ export function IcpBuilder() {
           if (categoryFilters.length === 0) return null;
           return (
             <div key={category}>
-              <div className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-500">
-                {categoryLabels[category]}
+              <div className="mb-2 flex items-center gap-2 border-b border-zinc-200 pb-1.5">
+                <span className="h-4 w-1 rounded-full bg-teal-600" aria-hidden />
+                <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-zinc-900">
+                  {categoryLabels[category]}
+                </h3>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {categoryFilters.map((filter) => {
                   const field = icpFieldCatalog.find((f) => f.key === filter.key);
                   return (
                     <div
                       key={filter.id}
-                      className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3"
+                      className="flex flex-col gap-2 rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2.5 lg:flex-row lg:items-center lg:gap-4"
                     >
-                      <div className="mb-2 flex items-start justify-between gap-3">
-                        <div>
-                          <div className="text-base font-medium text-zinc-900">{filter.label}</div>
-                          <div className="text-sm text-zinc-500">{filter.description}</div>
+                      <div className="min-w-0 lg:w-[260px] lg:shrink-0">
+                        <div className="text-base font-medium leading-snug text-zinc-900">
+                          {filter.label}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => removeFilter(filter.id)}
-                          className="rounded-md p-1 text-zinc-400 hover:bg-white hover:text-zinc-700"
-                          aria-label={`Remove ${filter.label}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="text-sm leading-snug text-zinc-500">
+                          {filter.description}
+                        </div>
                       </div>
 
+                      <div
+                        className="h-px w-full bg-zinc-200 lg:h-10 lg:w-px lg:shrink-0"
+                        aria-hidden
+                      />
+
+                      <div className="min-w-0 flex-1">
                       {filter.operator === "boolean" ? (
                         <label className="flex items-center gap-2 text-sm text-zinc-700">
                           <input
@@ -149,7 +152,7 @@ export function IcpBuilder() {
                           placeholder="Minimum"
                         />
                       ) : field?.options ? (
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="scrollbar-thin flex flex-wrap gap-1.5 lg:flex-nowrap lg:overflow-x-auto lg:py-0.5">
                           {field.options.map((option) => {
                             const selected =
                               Array.isArray(filter.value) &&
@@ -159,7 +162,7 @@ export function IcpBuilder() {
                                 key={option}
                                 type="button"
                                 onClick={() => toggleOption(filter, option)}
-                                className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-sm transition-colors ${
+                                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-md border px-2.5 py-1.5 text-sm transition-colors ${
                                   selected
                                     ? "border-teal-700 bg-teal-700 text-white"
                                     : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
@@ -186,6 +189,16 @@ export function IcpBuilder() {
                           placeholder="Comma-separated values"
                         />
                       )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeFilter(filter.id)}
+                        className="cursor-pointer self-end rounded-md p-1 text-zinc-400 hover:bg-white hover:text-zinc-700 lg:self-center"
+                        aria-label={`Remove ${filter.label}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   );
                 })}
@@ -200,7 +213,7 @@ export function IcpBuilder() {
           </div>
         )}
 
-        <div className="relative z-20 flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-4">
+        <div className="relative z-20 flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3">
           <SelectMenu
             value={addingKey}
             placeholder="Add filter…"

@@ -82,8 +82,33 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
 
   const { discoveryByDay, bySource, byIndustry, byQual } = chartData;
 
+  // Size the industry axis to the longest label so each name stays on a single line.
+  const industryLabelWidth = useMemo(() => {
+    const longest = byIndustry.reduce((max, i) => Math.max(max, i.name.length), 0);
+    return Math.min(Math.max(longest * 7 + 12, 104), 200);
+  }, [byIndustry]);
+
+  // Legend split: Hunter / Google Business / PhantomBuster on the left,
+  // Apollo / Public Directory / Manual (then any others) on the right.
+  // Colours stay tied to each source's slice index in the donut.
+  const sourceLegend = useMemo(() => {
+    const leftOrder = ["Hunter", "Google Business", "PhantomBuster"];
+    const rightOrder = ["Apollo", "Public Directory", "Manual"];
+    const items = bySource.map((s, i) => ({ ...s, color: COLORS[i % COLORS.length] }));
+    const left = leftOrder
+      .map((name) => items.find((s) => s.name === name))
+      .filter((s): s is (typeof items)[number] => Boolean(s));
+    const right = [
+      ...rightOrder
+        .map((name) => items.find((s) => s.name === name))
+        .filter((s): s is (typeof items)[number] => Boolean(s)),
+      ...items.filter((s) => ![...leftOrder, ...rightOrder].includes(s.name)),
+    ];
+    return { left, right };
+  }, [bySource]);
+
   return (
-    <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1.6fr)]">
       <ChartCard title="Discovery over time" subtitle="Last 14 days">
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={discoveryByDay}>
@@ -109,33 +134,26 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
       </ChartCard>
 
       <ChartCard title="Leads by source" subtitle="Provider attribution">
-        <ResponsiveContainer width="100%" height={200}>
-          <PieChart>
-            <Pie
-              data={bySource}
-              dataKey="value"
-              nameKey="name"
-              innerRadius={48}
-              outerRadius={76}
-              paddingAngle={2}
-            >
-              {bySource.map((_, i) => (
-                <Cell key={i} fill={COLORS[i % COLORS.length]} />
-              ))}
-            </Pie>
-            <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 }} />
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="mt-1 flex flex-wrap gap-2">
-          {bySource.map((s, i) => (
-            <div key={s.name} className="flex items-center gap-1.5 text-xs text-zinc-600">
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ background: COLORS[i % COLORS.length] }}
-              />
-              {s.name}
-            </div>
-          ))}
+        <div className="grid h-[200px] grid-cols-[minmax(0,1fr)_152px_minmax(0,1fr)] items-center gap-1.5">
+          <SourceLegend items={sourceLegend.left} align="left" />
+          <ResponsiveContainer width="100%" height={196}>
+            <PieChart>
+              <Pie
+                data={bySource}
+                dataKey="value"
+                nameKey="name"
+                innerRadius={48}
+                outerRadius={74}
+                paddingAngle={2}
+              >
+                {bySource.map((_, i) => (
+                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e4e7", fontSize: 13 }} />
+            </PieChart>
+          </ResponsiveContainer>
+          <SourceLegend items={sourceLegend.right} align="right" />
         </div>
       </ChartCard>
 
@@ -170,7 +188,9 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
             <YAxis
               type="category"
               dataKey="name"
-              width={104}
+              width={industryLabelWidth + 16}
+              tickMargin={16}
+              interval={0}
               tick={{ fontSize: 12, fill: "#52525b" }}
               axisLine={false}
               tickLine={false}
@@ -180,6 +200,33 @@ export function LeadCharts({ leads }: { leads: Lead[] }) {
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
+    </div>
+  );
+}
+
+function SourceLegend({
+  items,
+  align,
+}: {
+  items: { name: string; color: string }[];
+  align: "left" | "right";
+}) {
+  return (
+    <div className={`flex flex-col gap-2 ${align === "left" ? "items-end" : "items-start"}`}>
+      {items.map((s) => (
+        <div
+          key={s.name}
+          className={`flex items-center gap-1.5 text-[11px] leading-tight text-zinc-600 ${
+            align === "left" ? "flex-row-reverse text-right" : ""
+          }`}
+        >
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{ background: s.color }}
+          />
+          {s.name}
+        </div>
+      ))}
     </div>
   );
 }

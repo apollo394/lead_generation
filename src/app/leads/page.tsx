@@ -37,28 +37,26 @@ export default function LeadsPage() {
 
   return (
     <div className="flex h-full flex-col gap-3 overflow-hidden">
-      <header className="bento-tile shrink-0 px-5 py-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="text-sm font-medium uppercase tracking-[0.08em] text-teal-700">
-              Step 1 · Discovery
-            </div>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900">
-              Qualified Leads
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-base text-zinc-500">
+      <header className="bento-tile flex shrink-0 items-center justify-between gap-4 px-5 py-4">
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium uppercase tracking-[0.08em] text-teal-700">
+            Step 1 · Discovery
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1">
+            <h1 className="text-4xl font-semibold tracking-tight text-zinc-900">Qualified Leads</h1>
+            <p className="min-w-[260px] max-w-2xl flex-1 text-base leading-snug text-zinc-500">
               Configure your ICP, review source-attributed prospects, and move the strongest matches
               into human verification.
             </p>
           </div>
-          <div className="rounded-lg bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-600">
-            Showing <span className="font-semibold text-zinc-900">{filteredLeads.length}</span> of{" "}
-            <span className="font-semibold text-zinc-900">{leads.length}</span> leads for active ICP
-          </div>
+        </div>
+        <div className="shrink-0 self-center whitespace-nowrap rounded-lg bg-zinc-50 px-3 py-1.5 text-sm text-zinc-600">
+          Showing <span className="font-semibold text-zinc-900">{filteredLeads.length}</span> of{" "}
+          <span className="font-semibold text-zinc-900">{leads.length}</span> leads for active ICP
         </div>
       </header>
 
-      <div className="scrollbar-thin flex-1 space-y-3 overflow-y-auto">
+      <div className="scrollbar-none flex-1 space-y-3 overflow-y-auto">
         <KpiCards kpis={kpis} />
         <LeadCharts leads={leads} />
         <IcpBuilder />

@@ -8,11 +8,11 @@ import {
   LayoutDashboard,
   Mail,
   PanelLeftClose,
-  PanelLeftOpen,
   Settings2,
   Sparkles,
 } from "lucide-react";
 import { LoginDialog } from "@/components/layout/login-dialog";
+import { ProfileDialog } from "@/components/layout/profile-dialog";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 import { useLeadStore } from "@/store/lead-store";
@@ -59,9 +59,12 @@ export function AppSidebar() {
   const pathname = usePathname();
   const leads = useLeadStore((s) => s.leads);
   const user = useAuthStore((s) => s.user);
-  const collapsed = useUiStore((s) => s.sidebarCollapsed);
+  const sidebarCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const setSidebarCollapsed = useUiStore((s) => s.setSidebarCollapsed);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const collapsed = sidebarCollapsed;
 
   const pending = leads.filter((l) =>
     ["pending_verification", "in_review", "needs_more_information"].includes(
@@ -75,12 +78,15 @@ export function AppSidebar() {
   ).length;
 
   return (
-    <aside
+    <div
       className={cn(
-        "bento-tile flex h-full shrink-0 flex-col transition-[width] duration-200",
-        collapsed ? "w-[76px]" : "w-[248px]"
+        "h-full shrink-0 transition-[width] duration-200",
+        collapsed ? "w-[76px]" : "w-[288px]"
       )}
+      // Hovering a collapsed sidebar expands it; it stays open until the collapse button is clicked.
+      onMouseEnter={() => sidebarCollapsed && setSidebarCollapsed(false)}
     >
+    <aside className="bento-tile flex h-full w-full flex-col overflow-hidden">
       <div className={cn(collapsed ? "px-2 py-4" : "px-4 py-4")}>
         <div className={cn("flex items-center", collapsed ? "flex-col gap-3" : "justify-between gap-2")}>
           <Link
@@ -103,19 +109,17 @@ export function AppSidebar() {
               </div>
             )}
           </Link>
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-800"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
+          {!sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-800"
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+            >
               <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
+            </button>
+          )}
         </div>
       </div>
 
@@ -145,7 +149,7 @@ export function AppSidebar() {
                       "flex cursor-pointer items-center rounded-xl border transition-colors",
                       collapsed ? "justify-center px-2 py-2.5" : "gap-3 px-2.5 py-2.5",
                       active
-                        ? "border-teal-200/80 bg-teal-50 text-teal-950 shadow-[inset_3px_0_0_0_#0f766e]"
+                        ? "border-transparent bg-teal-100/70 text-teal-950"
                         : "border-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
                     )}
                   >
@@ -160,10 +164,10 @@ export function AppSidebar() {
                     {!collapsed && (
                       <>
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium">{item.label}</div>
+                          <div className="whitespace-nowrap text-sm font-medium">{item.label}</div>
                           <div
                             className={cn(
-                              "truncate text-[11px]",
+                              "whitespace-nowrap text-[11px]",
                               active ? "text-teal-700/70" : "text-zinc-400"
                             )}
                           >
@@ -210,7 +214,7 @@ export function AppSidebar() {
                       "flex cursor-pointer items-center rounded-xl border transition-colors",
                       collapsed ? "justify-center px-2 py-2.5" : "gap-3 px-2.5 py-2",
                       active
-                        ? "border-teal-200/80 bg-teal-50 font-medium text-teal-950 shadow-[inset_3px_0_0_0_#0f766e]"
+                        ? "border-transparent bg-teal-100/70 font-medium text-teal-950"
                         : "border-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
                     )}
                   >
@@ -231,26 +235,26 @@ export function AppSidebar() {
         </div>
       </nav>
 
-      <div className={cn(collapsed ? "p-2" : "p-4")}>
+      <div className={cn(collapsed ? "p-2" : "p-3")}>
         <button
           type="button"
-          onClick={() => setLoginOpen(true)}
+          onClick={() => (user ? setProfileOpen(true) : setLoginOpen(true))}
           className={cn(
             "flex w-full cursor-pointer items-center rounded-xl border border-zinc-200 bg-zinc-50 text-left transition-colors hover:bg-zinc-100",
-            collapsed ? "justify-center p-2" : "gap-3 p-3"
+            collapsed ? "justify-center p-2" : "gap-2.5 p-2.5"
           )}
-          aria-label={user ? "Open account" : "Sign in"}
+          aria-label={user ? "Open profile" : "Sign in"}
           title={user?.name || "Sign in"}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-teal-700 text-sm font-semibold text-white">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-semibold text-white">
             {user?.initials || "?"}
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <div className="truncate text-sm font-medium text-zinc-900">
+              <div className="text-sm font-medium text-zinc-900">
                 {user?.name || "Sign in"}
               </div>
-              <div className="truncate text-xs text-zinc-500">
+              <div className="break-all text-xs leading-snug text-zinc-500">
                 {user?.email || "SimpliCreative"}
               </div>
             </div>
@@ -258,7 +262,13 @@ export function AppSidebar() {
         </button>
       </div>
 
+      <ProfileDialog
+        open={profileOpen}
+        onOpenChange={setProfileOpen}
+        onEdit={() => setLoginOpen(true)}
+      />
       <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} />
     </aside>
+    </div>
   );
 }

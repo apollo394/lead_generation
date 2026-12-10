@@ -54,18 +54,20 @@ export default function OutreachPage() {
   };
 
   return (
-    <div className="scrollbar-thin flex h-full flex-col gap-3 overflow-y-auto">
+    <div className="scrollbar-none flex h-full flex-col gap-3 overflow-y-auto">
       <header className="bento-tile shrink-0 px-5 py-4">
-        <div className="text-xs font-medium uppercase tracking-[0.08em] text-teal-700">
+        <div className="text-sm font-medium uppercase tracking-[0.08em] text-teal-700">
           Step 3 · Human-controlled outreach
         </div>
-        <h1 className="mt-1 text-xl font-semibold tracking-tight text-zinc-900">
-          Outreach Workspace
-        </h1>
-        <p className="mt-1 max-w-3xl text-sm text-zinc-500">
-          Prepare personalized drafts from verified intelligence. Copy, open LinkedIn manually, and
-          track follow-ups — the platform never sends emails on its own.
-        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1">
+          <h1 className="text-4xl font-semibold tracking-tight text-zinc-900">
+            Outreach Workspace
+          </h1>
+          <p className="min-w-[260px] max-w-2xl flex-1 text-base leading-snug text-zinc-500">
+            Prepare personalized drafts from verified intelligence. Copy, open LinkedIn manually,
+            and track follow-ups — the platform never sends emails on its own.
+          </p>
+        </div>
       </header>
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
@@ -106,7 +108,7 @@ export default function OutreachPage() {
         />
       </div>
 
-      <div className="sticky top-0 z-10 grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-[1.1fr_0.9fr]">
+      <div className="sticky top-0 z-10 grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <div className="bento-tile flex min-h-0 flex-col overflow-hidden">
           <div className="shrink-0 border-b border-zinc-200 px-4 py-3">
             <Input
@@ -116,7 +118,7 @@ export default function OutreachPage() {
             />
           </div>
           <div className="scrollbar-thin min-h-0 flex-1 overflow-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full text-left text-sm">
               <thead className="sticky top-0 z-10 border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
                 <tr>
                   <th className="px-3 py-2.5 font-medium">Company</th>
@@ -149,7 +151,7 @@ export default function OutreachPage() {
                         </td>
                         <td className="px-3 py-3">
                           <div>{lead.contact.fullName}</div>
-                          <div className="text-xs text-zinc-500">
+                          <div className="break-all text-xs text-zinc-500">
                             {lead.contact.email || "No email"}
                           </div>
                         </td>
@@ -184,7 +186,7 @@ export default function OutreachPage() {
           </div>
         </div>
 
-        <div className="scrollbar-thin min-h-0 overflow-y-auto">
+        <div className="scrollbar-none min-h-0 overflow-y-auto">
           {selected ? (
             <EmailComposer lead={selected} />
           ) : (

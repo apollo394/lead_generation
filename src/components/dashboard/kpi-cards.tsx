@@ -1,6 +1,12 @@
 "use client";
 
-import { Radar, Send, ShieldCheck, UserCheck } from "lucide-react";
+import {
+  ClipboardList,
+  Radar,
+  Send,
+  ShieldCheck,
+  UserCheck,
+} from "lucide-react";
 import type { DashboardKpis } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +25,14 @@ const items: {
     icon: Radar,
     iconWrap: "bg-sky-50 border-sky-100",
     iconColor: "text-sky-600",
+  },
+  {
+    key: "pendingVerification",
+    label: "Pending verification",
+    hint: "Awaiting human review",
+    icon: ClipboardList,
+    iconWrap: "bg-amber-50 border-amber-100",
+    iconColor: "text-amber-600",
   },
   {
     key: "verified",
@@ -48,7 +62,7 @@ const items: {
 
 export function KpiCards({ kpis }: { kpis: DashboardKpis }) {
   return (
-    // Four cards span the same width as the chart grid below.
+    // Five funnel KPIs across the full width.
     <div className="min-w-0">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3">
         {items.map((item) => {

@@ -18,16 +18,16 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-zinc-200 px-1 pb-4 pt-1",
+        "flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-zinc-200 px-1 pb-5 pt-3",
         className
       )}
     >
       <div className="min-w-0 flex-[1_1_16rem]">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight text-teal-700 sm:text-4xl">
+          <h1 className="text-4xl font-semibold leading-tight tracking-tight text-teal-700 sm:text-5xl">
             {title}
           </h1>
-          <p className="min-w-[min(100%,220px)] max-w-2xl flex-1 text-base leading-snug text-zinc-500">
+          <p className="min-w-[min(100%,220px)] max-w-2xl flex-1 text-base leading-relaxed text-zinc-600">
             {description}
           </p>
         </div>

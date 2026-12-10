@@ -32,6 +32,7 @@ import {
 } from "@/services/outreach/draft-service";
 import { copyToClipboard } from "@/lib/utils";
 import { useOutreachStore } from "@/store/outreach-store";
+import { useSettingsStore } from "@/store/settings-store";
 import type { Lead } from "@/types";
 
 export function EmailComposer({
@@ -47,6 +48,8 @@ export function EmailComposer({
   const scheduleFollowUp = useOutreachStore((s) => s.scheduleFollowUp);
   const completeFollowUp = useOutreachStore((s) => s.completeFollowUp);
   const setOutreachStatus = useOutreachStore((s) => s.setOutreachStatus);
+  const cadenceDays = useSettingsStore((s) => s.followUpCadenceDays);
+  const linkedInEnabled = useSettingsStore((s) => s.channels.linkedin.enabled);
 
   // `lead.contact` is already the confirmed primary contact (the parent overlays it). A draft saved for a
   // different contact is ignored so the greeting and recipient always match the person you will contact.
@@ -287,7 +290,7 @@ export function EmailComposer({
               </a>
             </Button>
           )}
-          {lead.contact.linkedInUrl && (
+          {lead.contact.linkedInUrl && linkedInEnabled && (
             <Button size="sm" variant="outline" asChild>
               <a href={lead.contact.linkedInUrl} target="_blank" rel="noreferrer">
                 Open LinkedIn <ExternalLink className="h-3.5 w-3.5" />
@@ -317,6 +320,25 @@ export function EmailComposer({
         <div className="bento-tile p-4">
           <h3 className="text-base font-semibold text-zinc-900">Follow-up</h3>
           <div className="mt-3 space-y-2">
+            {cadenceDays.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+                Quick pick:
+                {cadenceDays.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className="cursor-pointer rounded-full border border-zinc-200 px-2 py-0.5 font-medium text-zinc-700 transition-colors hover:border-teal-300 hover:bg-teal-50"
+                    onClick={() => {
+                      const date = new Date();
+                      date.setDate(date.getDate() + d);
+                      setFollowUpDate(date.toISOString().slice(0, 10));
+                    }}
+                  >
+                    +{d}d
+                  </button>
+                ))}
+              </div>
+            )}
             <Input
               type="date"
               value={followUpDate}
